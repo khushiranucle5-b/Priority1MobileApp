@@ -5,35 +5,30 @@ import { AppText } from '../../../components/typography/Text';
 import { Heading } from '../../../components/typography/Heading';
 import { useTheme } from '../../../providers/ThemeProvider';
 
+import { useNavigation } from '@react-navigation/native';
+import { useGuardStore } from '../../../store/useGuardStore';
+
 export const EmergencyContactCard: React.FC = () => {
   const { colors, spacing } = useTheme();
+  const navigation = useNavigation<any>();
+  const { emergencyContactName, emergencyContactPhone, emergencyContactRelation } = useGuardStore();
 
   const handleEdit = () => {
-    console.log('Edit Emergency Contacts');
+    navigation.navigate('ProfileSettings');
   };
 
   return (
     <Card variant="elevated" style={styles.card}>
       <View style={styles.header}>
-        <Heading level="h4">Emergency Contacts</Heading>
-        <TouchableOpacity onPress={handleEdit} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <AppText size="sm" color="primary" weight="medium">Edit</AppText>
-        </TouchableOpacity>
+        <Heading level="h3" color="primary">EMERGENCY CONTACTS</Heading>
       </View>
       
-      <View style={[styles.contactContainer, { marginTop: spacing.sm }]}>
+      <View style={[styles.contactContainer, { marginTop: spacing.md }]}>
         <View style={styles.contactItem}>
-          <AppText size="sm" color="secondary">Primary Contact</AppText>
-          <AppText size="base" weight="medium">Sarah Doe</AppText>
-          <AppText size="sm" color="secondary">Relationship: Spouse</AppText>
-          <AppText size="sm" color="secondary">Phone: +1 555-123-4567</AppText>
-        </View>
-
-        <View style={[styles.contactItem, { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 }]}>
-          <AppText size="sm" color="secondary">Secondary Contact</AppText>
-          <AppText size="base" weight="medium">Michael Doe</AppText>
-          <AppText size="sm" color="secondary">Relationship: Brother</AppText>
-          <AppText size="sm" color="secondary">Phone: +1 555-987-6543</AppText>
+          <AppText style={[styles.subLabel, { color: colors.textSecondary }]}>Primary Contact</AppText>
+          <AppText style={[styles.contactName, { color: colors.text }]}>{emergencyContactName || 'Not Set'}</AppText>
+          <AppText style={[styles.contactDetail, { color: colors.textSecondary }]}>Relationship: {emergencyContactRelation || 'N/A'}</AppText>
+          <AppText style={[styles.contactDetail, { color: colors.textSecondary }]}>Phone: {emergencyContactPhone || 'N/A'}</AppText>
         </View>
       </View>
     </Card>
@@ -43,7 +38,8 @@ export const EmergencyContactCard: React.FC = () => {
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,
-    marginVertical: 8,
+    marginVertical: 10,
+    padding: 20,
   },
   header: {
     flexDirection: 'row',
@@ -51,10 +47,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 4,
   },
+  cardTitle: {
+    fontSize: 19,
+    fontWeight: '800',
+  },
   contactContainer: {
     gap: 12,
   },
   contactItem: {
-    gap: 2,
-  }
+    gap: 4,
+  },
+  subLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  contactName: {
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  contactDetail: {
+    fontSize: 15.5,
+    fontWeight: '500',
+  },
 });

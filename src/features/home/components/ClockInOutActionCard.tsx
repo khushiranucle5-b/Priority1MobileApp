@@ -5,89 +5,78 @@ import { Card } from '../../../components/Card';
 import { AppText } from '../../../components/typography/Text';
 import { Heading } from '../../../components/typography/Heading';
 import { Button } from '../../../components/Button';
+import { StatusBadge } from '../../../components/StatusBadge';
 import { useTheme } from '../../../providers/ThemeProvider';
 import { useLiveAttendance } from '../../../hooks/useLiveAttendance';
 import { useGuardStore } from '../../../store/useGuardStore';
 import { LoggerService } from '../../../services';
 
 export const ClockInOutActionCard: React.FC = () => {
-  const { colors, spacing, borderRadius, shadows } = useTheme();
+  const { colors } = useTheme();
   const navigation = useNavigation<any>();
-  const { workingHours, clockInTimeStr, attendanceStatus } = useLiveAttendance();
-  const { isClockedIn } = useGuardStore();
+  const { attendanceStatus, workingHours, clockInTimeStr } = useLiveAttendance();
+  const { isClockedIn, isClockedOut } = useGuardStore();
 
   const handleClockIn = () => {
     LoggerService.log('[ClockInOutActionCard] Clock In tapped');
-    navigation.navigate('Attendance', { screen: 'SelfieVerification', params: { actionType: 'Clock In' } });
+    navigation.navigate('SelfieVerification', { actionType: 'Clock In' });
   };
 
   const handleClockOut = () => {
     LoggerService.log('[ClockInOutActionCard] Clock Out tapped');
-    navigation.navigate('Attendance', { screen: 'SelfieVerification', params: { actionType: 'Clock Out' } });
+    navigation.navigate('SelfieVerification', { actionType: 'Clock Out' });
   };
 
+  const badgeStatus = isClockedIn ? 'Checked In' : isClockedOut ? 'Checked Out' : 'Not Checked In';
+
   return (
-    <Card variant="elevated" style={[styles.card, { backgroundColor: colors.surface, ...shadows.md }]}>
+    <Card variant="outlined" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderStrong }]}>
       <View style={styles.headerRow}>
-        <Heading level="h4" color="primary">Shift Attendance </Heading>
-        <View
-          style={[
-            styles.statusBadge,
-            {
-              backgroundColor: isClockedIn ? '#D1FAE5' : '#FEF3C7',
-              borderRadius: borderRadius.full,
-            },
-          ]}
-        >
-          <AppText
-            size="xs"
-            weight="bold"
-            style={{ color: isClockedIn ? '#059669' : '#D97706' }}
-          >
-            {attendanceStatus}
+        <View>
+          <Heading level="h4" color="primary">ATTENDANCE</Heading>
+          <AppText size="xs" color="secondary" style={{ marginTop: 2 }}>Real-time Shift Status</AppText>
+        </View>
+        <StatusBadge status={badgeStatus} size="md" />
+      </View>
+
+      <View style={[styles.divider, { backgroundColor: colors.borderStrong }]} />
+
+      <View style={styles.statsRow}>
+        <View style={styles.statBox}>
+          <AppText size="xs" color="secondary" weight="semibold">CLOCK IN TIME</AppText>
+          <AppText size="base" weight="bold" color="primary" style={{ marginTop: 2 }}>
+            {isClockedIn || isClockedOut ? clockInTimeStr || '--:--' : '--:--'}
+          </AppText>
+        </View>
+
+        <View style={styles.statBox}>
+          <AppText size="xs" color="secondary" weight="semibold">WORKING HOURS</AppText>
+          <AppText size="base" weight="bold" style={{ color: isClockedIn ? colors.successDark : colors.text, marginTop: 2 }}>
+            {workingHours}
           </AppText>
         </View>
       </View>
 
-      {/* Clock Details Row */}
-    
-
-      {/* Mutually Exclusive Glove-Friendly Side-by-Side Action Buttons */}
-      <View style={styles.actionsContainer}>
+      {/* Dominant 60px Primary Action Button */}
+      <View style={styles.actionBox}>
         {isClockedIn ? (
-          <>
-            <Button
-              title="Clocked In"
-              variant="secondary"
-              size="large"
-              disabled
-              style={[styles.actionBtn, { height: 54, opacity: 0.6 }]}
-            />
-            <Button
-              title="CLOCK OUT"
-              variant="primary"
-              size="large"
-              onPress={handleClockOut}
-              style={[styles.actionBtn, { height: 54, backgroundColor: '#DC2626' }]}
-            />
-          </>
+          <Button
+            title="CLOCK OUT"
+            variant="danger"
+            size="large"
+            fullWidth
+            onPress={handleClockOut}
+            style={styles.actionBtn}
+          />
         ) : (
-          <>
-            <Button
-              title="CLOCK IN"
-              variant="primary"
-              size="large"
-              onPress={handleClockIn}
-              style={[styles.actionBtn, { height: 54, backgroundColor: '#4F46E5' }]}
-            />
-            <Button
-              title="Clocked Out"
-              variant="secondary"
-              size="large"
-              disabled
-              style={[styles.actionBtn, { height: 54, opacity: 0.6 }]}
-            />
-          </>
+          <Button
+            title="CLOCK IN"
+            variant="primary"
+            size="large"
+            fullWidth
+            onPress={handleClockIn}
+            style={styles.actionBtn}
+          />
         )}
       </View>
     </Card>
@@ -97,43 +86,36 @@ export const ClockInOutActionCard: React.FC = () => {
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,
-    marginVertical: 8,
-    padding: 16,
+    marginVertical: 10,
+    padding: 18,
+    borderWidth: 2,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    flexWrap: 'wrap',
+    gap: 4,
   },
-  statusBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
+  divider: {
+    height: 1.5,
+    marginVertical: 14,
   },
-  detailsBox: {
+  statsRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
     marginBottom: 16,
   },
-  detailItem: {
-    alignItems: 'center',
+  statBox: {
+    flex: 1,
+    minWidth: 120,
   },
-  detailDivider: {
-    width: 1,
-    height: 24,
-    backgroundColor: '#CBD5E1',
-  },
-  hintText: {
-    marginBottom: 14,
-    lineHeight: 18,
-  },
-  actionsContainer: {
-    flexDirection: 'row',
-    gap: 10,
+  actionBox: {
+    marginTop: 4,
   },
   actionBtn: {
-    flex: 1,
-    marginVertical: 0,
+    height: 60,
   },
 });

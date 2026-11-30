@@ -5,6 +5,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { HomeStackParamList } from '../../../types/navigation.types';
 import { useTheme } from '../../../providers/ThemeProvider';
 import { useGuardStore } from '../../../store/useGuardStore';
+import { useDrawerStore } from '../../../store/useDrawerStore';
 import { Heading } from '../../../components/typography/Heading';
 import { AppText } from '../../../components/typography/Text';
 
@@ -15,33 +16,15 @@ type NavigationProp = NativeStackNavigationProp<HomeStackParamList>;
 
 interface HomeHeaderProps {
   onMenuPress?: () => void;
+  isScrolled?: boolean;
 }
 
-export const HomeHeader: React.FC<HomeHeaderProps> = ({ onMenuPress }) => {
+export const HomeHeader: React.FC<HomeHeaderProps> = ({ onMenuPress, isScrolled = false }) => {
   const { colors, spacing, borderRadius } = useTheme();
   const navigation = useNavigation<NavigationProp>();
-  const { notifications, guardName, isClockedIn, loneWorker } = useGuardStore();
-  
-  const [isSafetyModalOpen, setIsSafetyModalOpen] = React.useState(false);
-  const [nowMs, setNowMs] = React.useState(Date.now());
-
-  React.useEffect(() => {
-    const timer = setInterval(() => setNowMs(Date.now()), 10000);
-    return () => clearInterval(timer);
-  }, []);
+  const { notifications, guardName, profilePic } = useGuardStore();
 
   const unreadCount = notifications.filter(n => !n.isRead).length;
-
-  const elapsedMs = loneWorker.lastCheckInTimestamp ? nowMs - loneWorker.lastCheckInTimestamp : 0;
-
-  const getSafetyStatusColor = () => {
-    if (!isClockedIn) return '#94A3B8';
-    if (elapsedMs >= 45 * 60 * 1000) return '#DC2626';
-    if (elapsedMs >= 30 * 60 * 1000) return '#D97706';
-    return '#059669';
-  };
-
-  const safetyColor = getSafetyStatusColor();
 
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -59,68 +42,69 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({ onMenuPress }) => {
   };
 
   return (
-    <>
-      <View style={[styles.container, { paddingHorizontal: spacing.base, paddingTop: spacing.md, paddingBottom: spacing.sm }]}>
-        <View style={styles.profileSection}>
-          {onMenuPress && (
-            <TouchableOpacity onPress={onMenuPress} style={{ marginRight: 12 }}>
-              <AppText size="xl">☰</AppText>
-            </TouchableOpacity>
-          )}
-          <Image
-            source={{ uri: 'https://i.pravatar.cc/150?img=11' }}
-            style={[styles.avatar, { borderRadius: borderRadius.full }]}
-          />
-          <View style={styles.textContainer}>
-            <AppText size="sm" color="secondary">{getGreeting()}</AppText>
-            <Heading level="h4">{guardName || 'Security Officer'}</Heading>
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: colors.background,
+          paddingHorizontal: spacing.base,
+          paddingTop: spacing.md,
+          paddingBottom: spacing.sm,
+          zIndex: 100,
+        },
+      ]}
+    >
+      <View style={styles.profileSection}>
+        <TouchableOpacity
+          onPress={() => {
+            console.log('[HomeHeader] HAMBURGER PRESSED');
+            if (onMenuPress) {
+              onMenuPress();
+            } else {
+              useDrawerStore.getState().openDrawer();
+            }
+          }}
+          style={styles.menuIconBtn}
+          activeOpacity={0.7}
+          hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}
+        >
+          <View pointerEvents="none">
+            <NavIcon name="menu" size={24} color={colors.text} />
           </View>
-        </View>
-        
-        <View style={styles.rightSection}>
-          <AppText size="xs" color="secondary" style={styles.date}>{getFormattedDate()}</AppText>
-
-          <View style={styles.headerActionsRow}>
-            {/* Lone Worker Safety Icon */}
-            <TouchableOpacity
-              style={[
-                styles.iconBtn,
-                { backgroundColor: colors.surfaceSecondary, borderRadius: borderRadius.full, borderColor: safetyColor, borderWidth: isClockedIn ? 1.5 : 0 },
-              ]}
-              onPress={() => setIsSafetyModalOpen(true)}
-              activeOpacity={0.7}
-            >
-              <NavIcon name="loneworker" size={18} color={safetyColor} />
-              {isClockedIn && (
-                <View style={[styles.statusDot, { backgroundColor: safetyColor }]} />
-              )}
-            </TouchableOpacity>
-
-            {/* Notification Bell */}
-            <TouchableOpacity 
-              style={[styles.iconBtn, { backgroundColor: colors.surfaceSecondary, borderRadius: borderRadius.full }]}
-              onPress={() => navigation.navigate('Notifications')}
-              activeOpacity={0.7}
-            >
-              <NavIcon name="messages" size={18} color="#475569" />
-              {unreadCount > 0 && (
-                <View style={[styles.badge, { backgroundColor: colors.error, borderRadius: borderRadius.full }]}>
-                  <AppText size="xs" color="surface" weight="bold" style={styles.badgeText}>
-                    {unreadCount > 9 ? '9+' : unreadCount}
-                  </AppText>
-                </View>
-              )}
-            </TouchableOpacity>
-          </View>
+        </TouchableOpacity>
+        <Image
+          source={{ uri: profilePic || 'https://i.pravatar.cc/150?img=11' }}
+          style={[styles.avatar, { borderRadius: borderRadius.full }]}
+        />
+        <View style={styles.textContainer}>
+          <AppText size="sm" color="secondary">{getGreeting()}</AppText>
+          <Heading level="h4">{guardName || 'Security Officer'}</Heading>
         </View>
       </View>
 
-      {/* Lone Worker Safety Sheet */}
-      <LoneWorkerModal
-        visible={isSafetyModalOpen}
-        onClose={() => setIsSafetyModalOpen(false)}
-      />
-    </>
+      <View style={styles.rightSection}>
+        <AppText size="xs" color="secondary" style={styles.date}>{getFormattedDate()}</AppText>
+
+        <View style={styles.headerActionsRow}>
+          {/* Notification Bell */}
+          <TouchableOpacity
+            style={[styles.iconBtn, { backgroundColor: colors.surfaceSecondary, borderRadius: 24 }]}
+            onPress={() => navigation.navigate('Notifications')}
+            activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <NavIcon name="bell" size={24} color={colors.text} />
+            {unreadCount > 0 && (
+              <View style={[styles.badge, { backgroundColor: colors.error, borderRadius: borderRadius.full }]}>
+                <AppText size="xs" color="surface" weight="bold" style={styles.badgeText}>
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </AppText>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
+      </View>
+    </View>
   );
 };
 
@@ -133,6 +117,14 @@ const styles = StyleSheet.create({
   profileSection: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  menuIconBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 10,
   },
   avatar: {
     width: 48,
@@ -154,8 +146,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   iconBtn: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
@@ -170,10 +163,10 @@ const styles = StyleSheet.create({
   },
   badge: {
     position: 'absolute',
-    top: -4,
-    right: -4,
-    minWidth: 18,
-    height: 18,
+    top: -2,
+    right: -2,
+    minWidth: 20,
+    height: 20,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 4,
@@ -181,5 +174,6 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 10,
     lineHeight: 12,
+    fontWeight: 'bold',
   },
 });

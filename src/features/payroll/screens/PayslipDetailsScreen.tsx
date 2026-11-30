@@ -7,7 +7,8 @@ import { Heading } from '../../../components/typography/Heading';
 import { Card } from '../../../components/Card';
 import { Button } from '../../../components/Button';
 import { useRoute } from '@react-navigation/native';
-import { mockPayslips } from './PayslipsScreen';
+import { getPayslipById } from '../services/payslipService';
+import { downloadPayslipPdf } from '../services/payslipPdfGenerator';
 import { useGuardStore } from '../../../store/useGuardStore';
 import { useTheme } from '../../../providers/ThemeProvider';
 import { NavIcon } from '../../../components/NavIcon';
@@ -16,30 +17,11 @@ export const PayslipDetailsScreen: React.FC = () => {
   const { colors, spacing, borderRadius } = useTheme();
   const route = useRoute<any>();
   const payslipId = route.params?.payslipId || 'pay-2026-08';
-  const slip = mockPayslips.find(s => s.id === payslipId) || mockPayslips[0];
   const { guardName, guardId } = useGuardStore();
-
-  const pdfUrl = slip.pdfUrl || 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf';
+  const slip = getPayslipById(payslipId, { guardName, guardId });
 
   const handleDownloadPdf = async () => {
-    if (Platform.OS === 'web') {
-      const globalObj = typeof globalThis !== 'undefined' ? (globalThis as any) : {};
-      if (globalObj.window && globalObj.window.open) {
-        globalObj.window.open(pdfUrl, '_blank');
-        return;
-      }
-    }
-
-    try {
-      const supported = await Linking.canOpenURL(pdfUrl);
-      if (supported) {
-        await Linking.openURL(pdfUrl);
-      } else {
-        Alert.alert('Download Payslip', `Payslip PDF for ${slip.monthYear} (${slip.payslipId}) downloaded.`);
-      }
-    } catch (error) {
-      Alert.alert('Download Payslip', `Payslip PDF for ${slip.monthYear} (${slip.payslipId}) downloaded.`);
-    }
+    await downloadPayslipPdf(slip);
   };
 
   return (
@@ -52,13 +34,13 @@ export const PayslipDetailsScreen: React.FC = () => {
           <View style={styles.companyHeaderRow}>
             <View style={{ flex: 1 }}>
               <Heading level="h2" color="primary">{slip.companyName || 'ACME SECURITY SERVICES'}</Heading>
-              <AppText size="xs" color="secondary" style={{ marginTop: 2 }}>
+              <AppText size="sm" color="secondary" style={{ marginTop: 4 }}>
                 {slip.statementTitle || 'Official Employee Wages Payslip Statement'}
               </AppText>
             </View>
 
             <View style={styles.statusBadge}>
-              <AppText size="xs" weight="bold" style={{ color: '#059669' }}>
+              <AppText size="sm" weight="bold" style={{ color: colors.successDark }}>
                 ● {slip.status}
               </AppText>
             </View>
@@ -67,7 +49,7 @@ export const PayslipDetailsScreen: React.FC = () => {
 
         {/* EMPLOYEE / PAYSLIP INFORMATION CARD */}
         <Card style={styles.sectionCard}>
-          <AppText size="xs" weight="bold" style={styles.cardSectionHeading}>
+          <AppText size="sm" weight="bold" color="secondary" style={styles.cardSectionHeading}>
             EMPLOYEE & PAYSLIP INFORMATION
           </AppText>
 
@@ -75,43 +57,43 @@ export const PayslipDetailsScreen: React.FC = () => {
 
           <View style={styles.infoGrid}>
             <View style={styles.infoCol}>
-              <AppText size="xs" color="secondary">Payslip ID</AppText>
-              <AppText size="sm" weight="bold" color="primary" style={{ marginTop: 2 }}>
+              <AppText size="xs" color="secondary" weight="semibold" style={{ textTransform: 'uppercase' }}>Payslip ID</AppText>
+              <AppText size="sm" weight="bold" color="primary" style={{ marginTop: 3 }}>
                 {slip.payslipId}
               </AppText>
             </View>
 
             <View style={styles.infoCol}>
-              <AppText size="xs" color="secondary">Cycle Period</AppText>
-              <AppText size="sm" weight="bold" color="primary" style={{ marginTop: 2 }}>
+              <AppText size="xs" color="secondary" weight="semibold" style={{ textTransform: 'uppercase' }}>Cycle Period</AppText>
+              <AppText size="sm" weight="bold" color="primary" style={{ marginTop: 3 }}>
                 {slip.cyclePeriod}
               </AppText>
             </View>
 
             <View style={styles.infoCol}>
-              <AppText size="xs" color="secondary">Status</AppText>
-              <AppText size="sm" weight="bold" style={{ color: '#059669', marginTop: 2 }}>
+              <AppText size="xs" color="secondary" weight="semibold" style={{ textTransform: 'uppercase' }}>Status</AppText>
+              <AppText size="sm" weight="bold" style={{ color: colors.successDark, marginTop: 3 }}>
                 {slip.status}
               </AppText>
             </View>
 
             <View style={styles.infoCol}>
-              <AppText size="xs" color="secondary">Employee Name</AppText>
-              <AppText size="sm" weight="bold" color="primary" style={{ marginTop: 2 }}>
+              <AppText size="xs" color="secondary" weight="semibold" style={{ textTransform: 'uppercase' }}>Employee Name</AppText>
+              <AppText size="sm" weight="bold" color="primary" style={{ marginTop: 3 }}>
                 {guardName || slip.employeeName || 'Khushi Rani'}
               </AppText>
             </View>
 
             <View style={styles.infoCol}>
-              <AppText size="xs" color="secondary">Designation</AppText>
-              <AppText size="sm" weight="bold" color="primary" style={{ marginTop: 2 }}>
+              <AppText size="xs" color="secondary" weight="semibold" style={{ textTransform: 'uppercase' }}>Designation</AppText>
+              <AppText size="sm" weight="bold" color="primary" style={{ marginTop: 3 }}>
                 {slip.designation || 'Senior Security Officer'}
               </AppText>
             </View>
 
             <View style={styles.infoCol}>
-              <AppText size="xs" color="secondary">Total Hours Worked</AppText>
-              <AppText size="sm" weight="bold" color="primary" style={{ marginTop: 2 }}>
+              <AppText size="xs" color="secondary" weight="semibold" style={{ textTransform: 'uppercase' }}>Total Hours Worked</AppText>
+              <AppText size="sm" weight="bold" color="primary" style={{ marginTop: 3 }}>
                 {slip.totalHours}
               </AppText>
             </View>
@@ -120,50 +102,51 @@ export const PayslipDetailsScreen: React.FC = () => {
 
         {/* EARNINGS & DEDUCTIONS SUMMARY CARD */}
         <Card style={styles.sectionCard}>
-          <AppText size="xs" weight="bold" style={styles.cardSectionHeading}>
+          <AppText size="sm" weight="bold" color="secondary" style={styles.cardSectionHeading}>
             EARNINGS & DEDUCTIONS SUMMARY
           </AppText>
 
           <View style={styles.dividerLine} />
 
           <View style={styles.tableRow}>
-            <AppText size="sm" color="secondary">Basic Roster Wages</AppText>
+            <AppText size="sm" color="secondary" weight="semibold">Basic Roster Wages</AppText>
             <AppText size="sm" weight="bold" color="primary">{slip.basicRosterWages}</AppText>
           </View>
 
           <View style={styles.tableRow}>
-            <AppText size="sm" color="secondary">Overtime Wages (1.5x Multiplier)</AppText>
+            <AppText size="sm" color="secondary" weight="semibold">Overtime Wages </AppText>
             <AppText size="sm" weight="bold" color="primary">{slip.overtimeWages}</AppText>
           </View>
 
           <View style={styles.tableRow}>
-            <AppText size="sm" color="secondary">Tax & Insurance Deductions</AppText>
-            <AppText size="sm" weight="bold" style={{ color: '#DC2626' }}>{slip.taxInsuranceDeductions}</AppText>
+            <AppText size="sm" color="secondary" weight="semibold">Tax & Insurance Deductions</AppText>
+            <AppText size="sm" weight="bold" style={{ color: colors.errorDark }}>{slip.taxInsuranceDeductions}</AppText>
           </View>
         </Card>
 
         {/* FINAL NET DISBURSED WAGES CARD */}
-        <Card style={[styles.sectionCard, { backgroundColor: '#F8FAFC', borderColor: '#C7D2FE', borderWidth: 1.5 }]}>
-          <AppText size="xs" weight="bold" color="secondary" style={{ letterSpacing: 0.5 }}>
+        <Card style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.primary[200], borderWidth: 1.5, borderRadius: 12 }]}>
+          <AppText size="xs" weight="bold" color="secondary" style={{ letterSpacing: 0.5, textTransform: 'uppercase' }}>
             FINAL DISBURSEMENT
           </AppText>
           <View style={styles.netDisbursedRow}>
             <AppText size="sm" weight="bold" color="primary" style={{ flex: 1, marginTop: 4 }}>
               NET DISBURSED WAGES
             </AppText>
-            <Heading level="h2" style={{ color: '#4F46E5', fontSize: 20 }}>
+            <Heading level="h3" style={{ color: colors.primary[600] }}>
               {slip.netDisbursedWages}
             </Heading>
           </View>
         </Card>
 
-        {/* Glove-friendly 54px Download PDF Payslip Button */}
+        {/* Download PDF Payslip Button */}
         <Button
           title="Download PDF Payslip"
           variant="primary"
-          size="large"
+          size="medium"
           fullWidth
-          style={{ height: 54, backgroundColor: '#4F46E5', marginTop: 4 }}
+          leftIcon={<NavIcon name="download" size={20} color={colors.surface} />}
+          style={{ backgroundColor: colors.primary[600], marginTop: 4 }}
           onPress={handleDownloadPdf}
         />
 
@@ -180,6 +163,8 @@ const styles = StyleSheet.create({
   },
   headerCard: {
     padding: 18,
+    borderWidth: 1.5,
+    borderRadius: 12,
   },
   companyHeaderRow: {
     flexDirection: 'row',
@@ -188,21 +173,22 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   statusBadge: {
-    backgroundColor: '#D1FAE5',
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 4,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.08)',
   },
   sectionCard: {
     padding: 18,
+    borderWidth: 1.5,
+    borderRadius: 12,
   },
   cardSectionHeading: {
-    color: '#64748B',
     letterSpacing: 0.5,
   },
   dividerLine: {
     height: 1,
-    backgroundColor: '#E2E8F0',
     marginVertical: 12,
   },
   infoGrid: {
@@ -219,7 +205,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
   },
   netDisbursedRow: {
     flexDirection: 'row',

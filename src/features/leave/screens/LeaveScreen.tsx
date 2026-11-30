@@ -1,58 +1,238 @@
 import React, { useState } from 'react';
-import { StyleSheet, View, TouchableOpacity } from 'react-native';
+import {
+  StyleSheet,
+  View,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+  Modal,
+} from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { ScreenLayout } from '../../../layouts/ScreenLayout';
 import { PageHeader } from '../../../components/PageHeader';
 import { AppText } from '../../../components/typography/Text';
 import { useTheme } from '../../../providers/ThemeProvider';
+import { NavIcon } from '../../../components/NavIcon';
+import { FilterBottomSheet } from '../../../components/FilterBottomSheet';
 import { LeaveBalanceCard } from '../components/LeaveBalanceCard';
 import { LeaveForm } from '../components/LeaveForm';
 import { LeaveHistory } from '../components/LeaveHistory';
+import { LeaveRequest } from '../../../store/useGuardStore';
+
+const filterOptions = [
+  { label: 'All', value: 'All' },
+  { label: 'Pending', value: 'Pending' },
+  { label: 'Approved', value: 'Approved' },
+  { label: 'Rejected', value: 'Rejected' },
+  { label: 'Cancelled', value: 'Cancelled' },
+];
 
 export const LeaveScreen: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'Apply' | 'History'>('Apply');
+  const navigation = useNavigation<any>();
   const { colors, borderRadius } = useTheme();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('All');
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
+  const [editingLeave, setEditingLeave] = useState<LeaveRequest | null>(null);
+
+  const handleEditLeave = (leave: LeaveRequest) => {
+    setEditingLeave(leave);
+    setIsApplyModalOpen(true);
+  };
+
+  const handleFinishedEdit = () => {
+    setEditingLeave(null);
+    setIsApplyModalOpen(false);
+  };
+
+  const handleOpenApplyModal = () => {
+    setEditingLeave(null);
+    setIsApplyModalOpen(true);
+  };
 
   return (
     <ScreenLayout>
-      <PageHeader title="Leave Management" showBack />
-      
-      <LeaveBalanceCard />
+      <PageHeader
+        title="Leave Management"
+        showBack
+        onBack={() => navigation.goBack()}
+      />
 
-      <View style={[styles.tabContainer, { backgroundColor: colors.surface, borderRadius: borderRadius.md }]}>
-        <TouchableOpacity 
-          style={[styles.tab, activeTab === 'Apply' && { backgroundColor: colors.primary[50], borderRadius: borderRadius.md }]} 
-          onPress={() => setActiveTab('Apply')}
+      <View style={styles.mainContainer}>
+        {/* Compact Leave Balance Card */}
+        <LeaveBalanceCard />
+
+        {/* Search & Filter Row */}
+        <View style={styles.searchFilterRow}>
+          <View style={[styles.searchInputWrapper, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <NavIcon name="search" size={22} color={colors.textSecondary} />
+            <TextInput
+              style={[styles.searchInput, { color: colors.text }]}
+              placeholder="Search leaves..."
+              placeholderTextColor={colors.textSecondary}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              autoCapitalize="none"
+            />
+          </View>
+
+          <TouchableOpacity
+            style={[styles.dropdownTrigger, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            onPress={() => setDropdownOpen(!dropdownOpen)}
+            activeOpacity={0.7}
+          >
+            <AppText size="base" weight="semibold" style={{ color: colors.text, marginRight: 6 }}>
+              Filter: {statusFilter}
+            </AppText>
+            <AppText size="xs" color="secondary">
+              {dropdownOpen ? '▲' : '▼'}
+            </AppText>
+          </TouchableOpacity>
+        </View>
+
+        {/* Leave Status Filter Bottom Sheet */}
+        <FilterBottomSheet
+          visible={dropdownOpen}
+          onClose={() => setDropdownOpen(false)}
+          title="Select Leave Status"
+          options={filterOptions}
+          selectedValue={statusFilter}
+          onSelect={(val) => setStatusFilter(val)}
+        />
+
+        {/* Leave History Scrollable Card List */}
+        <ScrollView contentContainerStyle={styles.listContainer}>
+          <LeaveHistory
+            onEditLeave={handleEditLeave}
+            searchQuery={searchQuery}
+            statusFilter={statusFilter}
+          />
+        </ScrollView>
+
+        {/* Floating Action Button (FAB) for APPLY LEAVE */}
+        <TouchableOpacity
+          style={[styles.floatingButton, { backgroundColor: colors.primary[600] }]}
+          onPress={handleOpenApplyModal}
+          activeOpacity={0.85}
+          accessibilityLabel="Apply for leave"
+          accessibilityRole="button"
         >
-          <AppText weight={activeTab === 'Apply' ? 'bold' : 'medium'} color={activeTab === 'Apply' ? 'primary' : 'secondary'}>Apply Leave</AppText>
-        </TouchableOpacity>
-        <TouchableOpacity 
-          style={[styles.tab, activeTab === 'History' && { backgroundColor: colors.primary[50], borderRadius: borderRadius.md }]} 
-          onPress={() => setActiveTab('History')}
-        >
-          <AppText weight={activeTab === 'History' ? 'bold' : 'medium'} color={activeTab === 'History' ? 'primary' : 'secondary'}>My Leave History</AppText>
+          <NavIcon name="plus" size={22} color={colors.surface} />
+          <AppText size="base" weight="bold" style={[styles.floatingButtonText, { color: colors.surface }]}>
+            APPLY LEAVE
+          </AppText>
         </TouchableOpacity>
       </View>
 
-      <View style={styles.content}>
-        {activeTab === 'Apply' ? <LeaveForm /> : <LeaveHistory />}
-      </View>
+      {/* Apply / Edit Leave Application Form Modal Flow */}
+      <Modal
+        visible={isApplyModalOpen}
+        animationType="slide"
+        transparent={false}
+        onRequestClose={() => {
+          setIsApplyModalOpen(false);
+          setEditingLeave(null);
+        }}
+      >
+        <ScreenLayout>
+          <PageHeader
+            title={editingLeave ? 'Edit Leave Application' : 'Apply For Leave'}
+            showBack
+            onBack={() => {
+              setIsApplyModalOpen(false);
+              setEditingLeave(null);
+            }}
+          />
+          <View style={{ flex: 1 }}>
+            <LeaveForm
+              editingLeave={editingLeave}
+              onFinishedEdit={handleFinishedEdit}
+            />
+          </View>
+        </ScreenLayout>
+      </Modal>
     </ScreenLayout>
   );
 };
 
 const styles = StyleSheet.create({
-  tabContainer: {
+  mainContainer: {
+    flex: 1,
+    position: 'relative',
+  },
+  searchFilterRow: {
     flexDirection: 'row',
-    marginHorizontal: 16,
-    marginVertical: 8,
-    padding: 4,
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: 14,
     alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    marginBottom: 8,
   },
-  content: {
+  searchInputWrapper: {
     flex: 1,
-  }
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    height: 56,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 16,
+    paddingVertical: 0,
+    marginLeft: 8,
+    includeFontPadding: false,
+  },
+  dropdownTrigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 8,
+    height: 56,
+    paddingHorizontal: 14,
+  },
+  dropdownMenuContainer: {
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 4,
+    marginHorizontal: 16,
+    marginBottom: 12,
+    elevation: 4,
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    zIndex: 100,
+  },
+  dropdownMenuItem: {
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 6,
+    minHeight: 48,
+    justifyContent: 'center',
+  },
+  dropdownMenuItemActive: {
+  },
+  listContainer: {
+    paddingBottom: 100,
+  },
+  floatingButton: {
+    position: 'absolute',
+    bottom: 20,
+    right: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    height: 56,
+    borderRadius: 28,
+    elevation: 8,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    zIndex: 999,
+    gap: 8,
+  },
+  floatingButtonText: {
+    letterSpacing: 0.5,
+  },
 });

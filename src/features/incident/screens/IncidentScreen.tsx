@@ -1,16 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { StyleSheet, View, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native';
+import { StyleSheet, View, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert } from 'react-native';
 import { ScreenLayout } from '../../../layouts/ScreenLayout';
 import { PageHeader } from '../../../components/PageHeader';
 import { AppText } from '../../../components/typography/Text';
 import { Heading } from '../../../components/typography/Heading';
 import { Card } from '../../../components/Card';
+import { StatusBadge, StatusType } from '../../../components/StatusBadge';
 import { Button } from '../../../components/Button';
 import { useTheme } from '../../../providers/ThemeProvider';
 import { useGuardStore } from '../../../store/useGuardStore';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
-import { getTable, DBIncident } from '../../../services/db';
+import { getTable, deleteRow, DBIncident } from '../../../services/db';
 import { NavIcon } from '../../../components/NavIcon';
+import { FilterBottomSheet } from '../../../components/FilterBottomSheet';
 
 export const IncidentScreen: React.FC = () => {
   const { colors, spacing, borderRadius } = useTheme();
@@ -22,6 +24,7 @@ export const IncidentScreen: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | 'Open' | 'Under Review' | 'Resolved' | 'High / Critical'>('All');
+  const [dropdownOpen, setDropdownOpen] = useState(false);
 
   useEffect(() => {
     if (isFocused) {
@@ -50,7 +53,33 @@ export const IncidentScreen: React.FC = () => {
     }
   };
 
-  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const handleDeleteIncident = (incidentId: string) => {
+    Alert.alert(
+      "Delete Incident Report?",
+      "Are you sure you want to delete this incident report? This action cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { 
+          text: "Delete", 
+          style: "destructive",
+          onPress: async () => {
+            try {
+              const success = await deleteRow<DBIncident>('incidents', incidentId);
+              if (success) {
+                setIncidents(prev => prev.filter(item => item.id !== incidentId));
+                // Optional: Toast or feedback could go here if the app uses a global toast system.
+              } else {
+                Alert.alert("Error", "Failed to delete incident report.");
+              }
+            } catch (err) {
+              console.error('Delete error:', err);
+              Alert.alert("Error", "An unexpected error occurred while deleting.");
+            }
+          }
+        }
+      ]
+    );
+  };
 
   const filterOptions = [
     'All Statuses',
@@ -85,29 +114,11 @@ export const IncidentScreen: React.FC = () => {
     return matchesSearch && matchesStatus;
   });
 
-  const getSeverityBadgeStyle = (sev?: string) => {
-    switch (sev) {
-      case 'Critical':
-        return { bg: '#FEE2E2', text: '#DC2626' };
-      case 'High':
-        return { bg: '#FFEDD5', text: '#D97706' };
-      case 'Medium':
-        return { bg: '#FEF3C7', text: '#CA8A04' };
-      case 'Low':
-      default:
-        return { bg: '#ECFDF5', text: '#047857' };
-    }
-  };
-
-  const getStatusBadgeStyle = (status?: string) => {
+  const getMappedStatusType = (status?: string): StatusType => {
     switch (status) {
-      case 'Resolved':
-        return { bg: '#D1FAE5', text: '#059669' };
-      case 'Under Review':
-        return { bg: '#EEF2FF', text: '#4F46E5' };
-      case 'Open':
-      default:
-        return { bg: '#FEF3C7', text: '#D97706' };
+      case 'Resolved': return 'success';
+      case 'Under Review': return 'info';
+      case 'Open': default: return 'warning';
     }
   };
 
@@ -115,87 +126,58 @@ export const IncidentScreen: React.FC = () => {
     <ScreenLayout activeRoute="Incident">
       <PageHeader title="My Incident Reports" showBack />
 
-      <View style={styles.mainWrapper}>
-        <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
-          
-          {/* Header Block */}
-          <View style={styles.headerBlock}>
-            <Heading level="h2" color="primary">My Incident Reports</Heading>
-            <AppText size="xs" color="secondary" style={{ marginTop: 2 }}>
-              Official security incident logs filed for {assignedSite || 'Ahmedabad Plant'}.
+      <View style={styles.mainContainer}>
+        {/* Search & Dropdown Filter Row */}
+        <View style={styles.searchFilterRow}>
+          <View style={[styles.searchInputWrapper, { backgroundColor: colors.surfaceSecondary, borderColor: colors.borderStrong }]}>
+            <NavIcon name="search" size={22} color={colors.textSecondary} />
+            <TextInput
+              style={[styles.searchInput, { color: colors.text }]}
+              placeholder="Search incidents..."
+              placeholderTextColor={colors.textSecondary}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              autoCapitalize="none"
+            />
+          </View>
+
+          <TouchableOpacity
+            style={[styles.dropdownTrigger, { backgroundColor: colors.surfaceSecondary, borderColor: colors.borderStrong }]}
+            onPress={() => setDropdownOpen(!dropdownOpen)}
+            activeOpacity={0.7}
+          >
+            <AppText size="base" weight="semibold" style={{ color: colors.text, marginRight: 6, flexShrink: 1 }} numberOfLines={1}>
+              Filter: {statusFilter === 'All' ? 'All' : statusFilter}
             </AppText>
-          </View>
+            <AppText size="xs" color="secondary">
+              {dropdownOpen ? '▲' : '▼'}
+            </AppText>
+          </TouchableOpacity>
+        </View>
 
-          {/* Search & Dropdown Filter Row */}
-          <View style={styles.searchFilterRow}>
-            <View style={styles.searchInputWrapper}>
-              <View style={{ marginRight: 8 }}>
-                <NavIcon name="search" size={16} color="#64748B" />
-              </View>
-              <TextInput
-                style={styles.searchInput}
-                placeholder="Search by title, ID, site..."
-                placeholderTextColor="#94A3B8"
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-              />
-              {searchQuery ? (
-                <TouchableOpacity onPress={() => setSearchQuery('')} style={{ padding: 4 }}>
-                  <AppText size="xs" weight="bold" style={{ color: '#64748B' }}>✕</AppText>
-                </TouchableOpacity>
-              ) : null}
-            </View>
+        {/* Incident Status Filter Bottom Sheet */}
+        <FilterBottomSheet
+          visible={dropdownOpen}
+          onClose={() => setDropdownOpen(false)}
+          title="Select Incident Status"
+          options={filterOptions.map((opt) => ({
+            label: opt,
+            value: opt === 'All Statuses' ? 'All' : opt,
+          }))}
+          selectedValue={statusFilter}
+          onSelect={(val) => setStatusFilter(val as any)}
+        />
 
-            {/* Dropdown Filter Trigger */}
-            <TouchableOpacity
-              style={styles.dropdownTrigger}
-              onPress={() => setDropdownOpen(!dropdownOpen)}
-              activeOpacity={0.8}
-            >
-              <AppText size="xs" weight="bold" style={{ color: '#475569', marginRight: 4 }}>
-                {statusFilter === 'All' ? 'Filter: All' : statusFilter}
-              </AppText>
-              <AppText size="xs" color="secondary">{dropdownOpen ? '▲' : '▼'}</AppText>
-            </TouchableOpacity>
-          </View>
-
-          {/* Dropdown Menu Options */}
-          {dropdownOpen && (
-            <View style={styles.dropdownMenuContainer}>
-              {filterOptions.map((opt) => {
-                const valueKey = opt === 'All Statuses' ? 'All' : opt;
-                const isSel = statusFilter === valueKey;
-                return (
-                  <TouchableOpacity
-                    key={opt}
-                    style={[styles.dropdownMenuItem, isSel && styles.dropdownMenuItemActive]}
-                    onPress={() => {
-                      setStatusFilter(valueKey as any);
-                      setDropdownOpen(false);
-                    }}
-                  >
-                    <AppText
-                      size="xs"
-                      weight={isSel ? 'bold' : 'medium'}
-                      style={{ color: isSel ? '#4F46E5' : '#334155' }}
-                    >
-                      {isSel ? `✓ ${opt}` : opt}
-                    </AppText>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          )}
-
-          {/* Incidents List */}
+        {/* Incidents List */}
+        <ScrollView contentContainerStyle={styles.listContainer} showsVerticalScrollIndicator={false}>
           {loading ? (
             <View style={styles.centerBox}>
-              <ActivityIndicator size="large" color="#4F46E5" />
+              <ActivityIndicator size="large" color={colors.primary[600]} />
               <AppText size="sm" color="secondary" style={{ marginTop: 10 }}>Loading incident logs...</AppText>
             </View>
           ) : filteredIncidents.length === 0 ? (
-            <Card style={{ padding: 24, alignItems: 'center' }}>
-              <NavIcon name="incidents" size={36} color="#94A3B8" />
+            <Card style={{ padding: 24, alignItems: 'center', marginHorizontal: 16 }}>
+              <NavIcon name="incidents" size={36} color={colors.textSecondary} />
               <AppText size="sm" color="secondary" style={{ marginTop: 10, textAlign: 'center' }}>
                 {searchQuery || statusFilter !== 'All'
                   ? 'No incident reports match your search or filter.'
@@ -203,206 +185,225 @@ export const IncidentScreen: React.FC = () => {
               </AppText>
             </Card>
           ) : (
-            filteredIncidents.map((item) => {
-              const severityColors = getSeverityBadgeStyle(item.severity);
-              const statusColors = getStatusBadgeStyle(item.status);
+            filteredIncidents.map((item) => (
+              <Card key={item.id} variant="outlined" style={styles.card}>
+                <View style={styles.headerRow}>
+                  <View style={{ flex: 1, paddingRight: 8 }}>
+                    <Heading level="h3" color="primary" numberOfLines={1}>{item.title || 'Untitled'}</Heading>
+                  </View>
+                  <StatusBadge status={item.status || 'Open'} type={getMappedStatusType(item.status)} size="md" />
+                </View>
+                
+                <View style={[styles.detailRow, { marginTop: spacing.sm, gap: 12 }]}>
+                  <View style={{ flex: 1 }}>
+                    <AppText size="xs" color="secondary" weight="semibold">DATE</AppText>
+                    <AppText size="sm" weight="bold" color="primary" style={{ marginTop: 2 }}>
+                      {item.date}
+                    </AppText>
+                  </View>
+                  <View style={{ flex: 1, alignItems: 'flex-end' }}>
+                    <AppText size="xs" color="secondary" weight="semibold">INCIDENT TYPE</AppText>
+                    <AppText size="sm" weight="bold" style={{ color: colors.primary[600] || '#2563eb', marginTop: 2 }}>
+                      {item.category || 'General'}
+                    </AppText>
+                  </View>
+                </View>
 
-              return (
-                <Card key={item.id} style={styles.incidentCard}>
+                <View style={{ marginTop: 10 }}>
+                  <AppText size="xs" color="secondary" weight="semibold">LOCATION</AppText>
+                  <AppText size="sm" color="primary" weight="medium" style={{ marginTop: 2 }}>
+                    {item.site || assignedSite || 'Ahmedabad Plant'}
+                  </AppText>
+                </View>
+
+                <View style={[styles.actionsRow, { borderTopColor: colors.border }]}>
                   <TouchableOpacity
-                    activeOpacity={0.8}
+                    style={[styles.iconActionBtnView, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
                     onPress={() => navigation.navigate('IncidentDetails', { incidentId: item.id })}
+                    activeOpacity={0.7}
+                    accessibilityLabel="View incident"
+                    accessibilityRole="button"
                   >
-                    <View style={styles.cardHeaderRow}>
-                      <View style={{ flex: 1 }}>
-                        <Heading level="h4" color="primary">
-                          {item.title}
-                        </Heading>
-                        <AppText size="xs" color="secondary" style={{ marginTop: 2 }}>
-                          ID: {item.incidentCode || item.id} • {item.site || 'Ahmedabad Plant'}
-                        </AppText>
-                      </View>
-
-                      <TouchableOpacity
-                        style={styles.viewIconButton}
-                        onPress={() => navigation.navigate('IncidentDetails', { incidentId: item.id })}
-                        activeOpacity={0.7}
-                      >
-                        <NavIcon name="eye" size={18} color="#4F46E5" />
-                      </TouchableOpacity>
-                    </View>
-
-                    {/* Status & Severity Badges Row */}
-                    <View style={styles.badgesRow}>
-                      <View style={[styles.badge, { backgroundColor: statusColors.bg }]}>
-                        <AppText size="xs" weight="bold" style={{ color: statusColors.text }}>
-                          ● {item.status}
-                        </AppText>
-                      </View>
-
-                      <View style={[styles.badge, { backgroundColor: severityColors.bg }]}>
-                        <AppText size="xs" weight="bold" style={{ color: severityColors.text }}>
-                          {item.severity} Severity
-                        </AppText>
-                      </View>
-
-                      {item.category ? (
-                        <View style={[styles.badge, { backgroundColor: '#F1F5F9' }]}>
-                          <AppText size="xs" weight="bold" style={{ color: '#475569' }}>
-                            {item.category}
-                          </AppText>
-                        </View>
-                      ) : null}
-                    </View>
-
-                    <View style={styles.cardFooterRow}>
-                      <AppText size="xs" color="secondary">
-                        Reported: {item.date} {item.exactTime ? `at ${item.exactTime}` : ''}
-                      </AppText>
-                      {item.assignedTo ? (
-                        <AppText size="xs" weight="semibold" style={{ color: '#4F46E5' }}>
-                          Assigned: {item.assignedTo}
-                        </AppText>
-                      ) : null}
-                    </View>
+                    <NavIcon name="document" size={24} color={colors.primary[600]} />
                   </TouchableOpacity>
-                </Card>
-              );
-            })
-          )}
 
+                  <TouchableOpacity
+                    style={[styles.iconActionBtnEdit, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
+                    onPress={() => navigation.navigate('FileIncident', { incidentId: item.id })}
+                    activeOpacity={0.7}
+                    accessibilityLabel="Edit incident"
+                    accessibilityRole="button"
+                  >
+                    <NavIcon name="edit" size={24} color={colors.primary[600]} />
+                  </TouchableOpacity>
+
+                  {item.status?.toLowerCase() !== 'resolved' && (
+                    <TouchableOpacity
+                      style={[styles.iconActionBtnDelete, { backgroundColor: colors.errorLight, borderColor: colors.errorLight }]}
+                      onPress={() => handleDeleteIncident(item.id)}
+                      activeOpacity={0.7}
+                      accessibilityLabel="Delete incident"
+                      accessibilityRole="button"
+                    >
+                      <NavIcon name="delete" size={24} color={colors.errorDark} />
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </Card>
+            ))
+          )}
         </ScrollView>
 
-        {/* Fixed Bottom Glove-Friendly Action Button */}
-        <View style={styles.bottomBar}>
-          <Button
-            title="+ File Incident"
-            variant="primary"
-            size="large"
-            fullWidth
-            onPress={() => navigation.navigate('FileIncident')}
-            style={{ height: 54, backgroundColor: '#4F46E5' }}
-          />
-        </View>
+        {/* Floating Action Button (FAB) for REPORT INCIDENT */}
+        <TouchableOpacity
+          style={[styles.floatingButton, { backgroundColor: colors.primary[600] }]}
+          onPress={() => navigation.navigate('FileIncident')}
+          activeOpacity={0.85}
+          accessibilityLabel="Report incident"
+          accessibilityRole="button"
+        >
+          <NavIcon name="incidents" size={22} color="#FFFFFF" />
+          <AppText size="base" weight="bold" style={styles.floatingButtonText}>
+            REPORT INCIDENT
+          </AppText>
+        </TouchableOpacity>
       </View>
     </ScreenLayout>
   );
 };
 
 const styles = StyleSheet.create({
-  mainWrapper: {
+  mainContainer: {
     flex: 1,
-  },
-  container: {
-    padding: 16,
-    paddingBottom: 90,
-  },
-  centerBox: {
-    padding: 40,
-    alignItems: 'center',
-  },
-  headerBlock: {
-    marginBottom: 10,
+    position: 'relative',
   },
   searchFilterRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginBottom: 14,
+    paddingHorizontal: 16,
+    marginBottom: 8,
+    marginTop: 8,
   },
   searchInputWrapper: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: '#CBD5E1',
     borderRadius: 8,
-    paddingHorizontal: 12,
-    height: 44,
+    paddingHorizontal: 14,
+    height: 56,
   },
   searchInput: {
     flex: 1,
-    fontSize: 13,
-    color: '#0F172A',
+    fontSize: 16,
     paddingVertical: 0,
+    marginLeft: 8,
+    includeFontPadding: false,
   },
   dropdownTrigger: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: '#CBD5E1',
     borderRadius: 8,
-    height: 44,
-    paddingHorizontal: 12,
+    height: 56,
+    paddingHorizontal: 14,
   },
   dropdownMenuContainer: {
-    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#CBD5E1',
     borderRadius: 8,
     padding: 4,
-    marginBottom: 14,
-    elevation: 3,
+    marginHorizontal: 16,
+    marginBottom: 12,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    zIndex: 100,
   },
   dropdownMenuItem: {
-    paddingVertical: 10,
-    paddingHorizontal: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
     borderRadius: 6,
+    minHeight: 48,
+    justifyContent: 'center',
   },
   dropdownMenuItemActive: {
-    backgroundColor: '#EEF2FF',
   },
-  incidentCard: {
-    padding: 16,
+  listContainer: {
+    paddingBottom: 100,
+    paddingHorizontal: 16,
+  },
+  centerBox: {
+    padding: 40,
+    alignItems: 'center',
+  },
+  card: {
     marginBottom: 12,
+    padding: 16,
   },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  viewIconButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    backgroundColor: '#EEF2FF',
-    borderWidth: 1,
-    borderColor: '#C7D2FE',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginLeft: 8,
-  },
-  badgesRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 10,
-  },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
-  },
-  cardFooterRow: {
+  headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 12,
     marginTop: 12,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
   },
-  bottomBar: {
+  iconActionBtnEdit: {
+    width: 48,
+    height: 48,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  iconActionBtnView: {
+    width: 48,
+    height: 48,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  iconActionBtnDelete: {
+    width: 48,
+    height: 48,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  floatingButton: {
     position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    bottom: 20,
+    right: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#5B46E5',
+    paddingHorizontal: 20,
+    height: 56,
+    borderRadius: 28,
+    elevation: 8,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    zIndex: 999,
+    gap: 8,
+  },
+  floatingButtonText: {
+    color: '#FFFFFF',
+    letterSpacing: 0.5,
   },
 });
