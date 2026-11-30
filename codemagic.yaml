@@ -32,6 +32,7 @@ workflows:
             exit 1
           fi
 
+          echo "Workspace generated successfully"
           cd ..
 
       - name: Build iOS application
@@ -43,7 +44,7 @@ workflows:
           echo "Using workspace: $WORKSPACE"
 
           xcodebuild \
-            -workspace "$WORKSZPACE" \
+            -workspace "$WORKSPACE" \
             -scheme MyFirstApp \
             -configuration Debug \
             -destination 'generic/platform=iOS' \
