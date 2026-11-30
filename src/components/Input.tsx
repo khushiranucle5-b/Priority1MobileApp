@@ -51,7 +51,7 @@ export const Input: React.FC<InputProps> = ({
             styles.label,
             {
               color: disabled ? colors.disabledText : colors.text,
-              fontSize: typography.fontSize.base,
+              fontSize: typography.fontSize.sm, // 12px label
               fontWeight: typography.fontWeight.medium,
               marginBottom: spacing.xs,
             },
@@ -70,18 +70,24 @@ export const Input: React.FC<InputProps> = ({
             borderRadius: borderRadius.md,
             paddingHorizontal: spacing.md,
           },
+          props.multiline && { alignItems: 'flex-start', paddingTop: 8, paddingBottom: 8 },
           style,
         ]}
       >
-        {leftIcon && <View style={{ marginRight: spacing.sm }}>{leftIcon}</View>}
+        {leftIcon && <View style={{ marginRight: spacing.sm, marginTop: props.multiline ? 4 : 0 }}>{leftIcon}</View>}
         <TextInput
           style={[
             styles.input,
             {
               color: disabled ? colors.disabledText : colors.text,
-              fontSize: typography.fontSize.md,
+              fontSize: typography.fontSize.base, // 14px input text
+            },
+            props.multiline && {
+              textAlignVertical: 'top',
+              paddingVertical: 2,
             },
           ]}
+          textAlignVertical={props.multiline ? 'top' : props.textAlignVertical}
           placeholderTextColor={colors.textTertiary}
           editable={!disabled}
           onFocus={() => setIsFocused(true)}
@@ -89,16 +95,16 @@ export const Input: React.FC<InputProps> = ({
           {...(label ? a11yInput(label) : {})}
           {...props}
         />
-        {rightIcon && <View style={{ marginLeft: spacing.sm }}>{rightIcon}</View>}
+        {rightIcon && <View style={{ marginLeft: spacing.sm, marginTop: props.multiline ? 4 : 0 }}>{rightIcon}</View>}
       </View>
 
       {error && (
-        <Text style={[styles.helper, { color: colors.error, fontSize: typography.fontSize.sm }]}>
+        <Text style={[styles.helper, { color: colors.error, fontSize: typography.fontSize.xs }]}>
           {error}
         </Text>
       )}
       {!error && hint && (
-        <Text style={[styles.helper, { color: colors.textSecondary, fontSize: typography.fontSize.sm }]}>
+        <Text style={[styles.helper, { color: colors.textSecondary, fontSize: typography.fontSize.xs }]}>
           {hint}
         </Text>
       )}
@@ -113,13 +119,12 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    minHeight: 50,
+    borderWidth: 1.5,
+    minHeight: 56,
   },
   input: {
     flex: 1,
-    paddingVertical: 12,
-    fontSize: 16,
+    paddingVertical: 14,
     includeFontPadding: false,
   },
   helper: {

@@ -2,17 +2,15 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Card } from '../../../components/Card';
 import { AppText } from '../../../components/typography/Text';
-import { useTheme } from '../../../providers/ThemeProvider';
+import { StatusBadge } from '../../../components/StatusBadge';
 
 export const DutyStatusCard: React.FC = () => {
-  const { colors, spacing, borderRadius } = useTheme();
-
   return (
     <Card variant="flat" style={styles.card}>
       <View style={styles.content}>
-        <AppText size="sm" color="secondary">Duty Status</AppText>
-        <View style={[styles.badge, { backgroundColor: colors.successLight, borderRadius: borderRadius.full, marginTop: spacing.xs }]}>
-          <AppText size="base" color="success" weight="bold">Ongoing</AppText>
+        <AppText size="base" color="secondary" weight="semibold" style={styles.statusTitle}>DUTY STATUS</AppText>
+        <View style={{ marginTop: 6 }}>
+          <StatusBadge status="ONGOING" size="md" />
         </View>
       </View>
     </Card>
@@ -23,13 +21,13 @@ const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,
     marginVertical: 8,
+    padding: 16,
   },
   content: {
     alignItems: 'center',
-    paddingVertical: 4,
   },
-  badge: {
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-  }
+  statusTitle: {
+    fontSize: 15,
+    letterSpacing: 0.5,
+  },
 });

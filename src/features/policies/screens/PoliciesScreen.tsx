@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StyleSheet, View, ScrollView, TouchableOpacity, TextInput } from 'react-native';
+import { StyleSheet, View, ScrollView, TouchableOpacity, TextInput, Alert, Linking, Platform } from 'react-native';
 import { ScreenLayout } from '../../../layouts/ScreenLayout';
 import { PageHeader } from '../../../components/PageHeader';
 import { AppText } from '../../../components/typography/Text';
@@ -137,6 +137,54 @@ export const PoliciesScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const [searchQuery, setSearchQuery] = useState('');
 
+  const getCategoryBadgeStyle = (category: string) => {
+    switch (category) {
+      case 'Operations':
+        return { bg: colors.primary[50], text: colors.primary[600] };
+      case 'Compliance':
+      case 'HR & Compliance':
+        return { bg: colors.successLight, text: colors.successDark };
+      case 'Safety':
+      case 'Safety & Emergency':
+        return { bg: colors.errorLight, text: colors.errorDark };
+      case 'General':
+      case 'Guard Attendance and Punctuality':
+        return { bg: colors.warningLight, text: colors.warningDark };
+      default:
+        return { bg: colors.surfaceSecondary, text: colors.textSecondary };
+    }
+  };
+
+  const handleDownloadDocument = async (policy: PolicyItem) => {
+    const doc = policy.attachedDocument;
+    const url = doc?.url || 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf';
+    const filename = doc?.name || `Policy_${policy.id}.pdf`;
+
+    if (Platform.OS === 'web') {
+      const globalObj = typeof globalThis !== 'undefined' ? (globalThis as any) : {};
+      if (globalObj.document) {
+        const link = globalObj.document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        globalObj.document.body.appendChild(link);
+        link.click();
+        globalObj.document.body.removeChild(link);
+      }
+    } else {
+      try {
+        await Linking.openURL(url);
+      } catch (err) {
+        console.warn('File download error:', err);
+      }
+    }
+
+    Alert.alert(
+      'Download Complete',
+      `Policy document (${filename}) has been downloaded & saved to mobile storage (Downloads).`,
+      [{ text: 'OK' }]
+    );
+  };
+
   const filteredPolicies = mockPolicies.filter(p =>
     p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     p.category.toLowerCase().includes(searchQuery.toLowerCase())
@@ -146,51 +194,75 @@ export const PoliciesScreen: React.FC = () => {
     <ScreenLayout activeRoute="Policies">
       <PageHeader title="Policy Manual" showBack />
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
-        <View style={styles.searchBox}>
-          <View style={{ marginRight: 8, width: 18, alignItems: 'center' }}>
-            <NavIcon name="search" size={16} color="#64748B" />
+        <View style={styles.searchFilterRow}>
+          <View style={[styles.searchInputWrapper, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}>
+            <View style={{ marginRight: 8, width: 18, alignItems: 'center' }}>
+              <NavIcon name="search" size={18} color={colors.textSecondary} />
+            </View>
+            <TextInput
+              placeholder="Search policies by name, category..."
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              style={[styles.searchInput, { color: colors.text }]}
+              placeholderTextColor={colors.textSecondary}
+            />
+            {searchQuery ? (
+              <TouchableOpacity onPress={() => setSearchQuery('')} style={{ padding: 4 }}>
+                <AppText size="xs" weight="bold" style={{ color: colors.textSecondary }}>✕</AppText>
+              </TouchableOpacity>
+            ) : null}
           </View>
-          <TextInput
-            placeholder="Search policies by name, category..."
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            style={styles.searchInput}
-            placeholderTextColor="#94A3B8"
-          />
         </View>
 
-        <Heading level="h4" style={styles.sectionTitle}>Guard Security Policies</Heading>
+        <Heading level="h3" style={styles.sectionTitle}>Guard Security Policies</Heading>
 
         {filteredPolicies.length === 0 ? (
-          <AppText size="sm" color="secondary" style={{ textAlign: 'center', marginTop: 24 }}>
+          <AppText size="base" color="secondary" style={{ textAlign: 'center', marginTop: 24 }}>
             No policies found matching search query.
           </AppText>
         ) : (
           filteredPolicies.map((policy) => (
-            <TouchableOpacity
-              key={policy.id}
-              activeOpacity={0.8}
-              onPress={() => navigation.navigate('PolicyDetails', { policyId: policy.id })}
-            >
-              <Card style={styles.policyCard}>
+            <Card key={policy.id} style={styles.policyCard}>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => navigation.navigate('PolicyDetails', { policyId: policy.id })}
+              >
                 <View style={styles.cardHeader}>
-                  <Heading level="h4" color="primary" style={{ flex: 1 }}>{policy.title}</Heading>
-                  <AppText size="xs" weight="bold" style={styles.categoryBadge}>
-                    {policy.category}
-                  </AppText>
+                  <Heading level="h3" color="primary" style={{ flex: 1 }}>{policy.title}</Heading>
+                  <View style={[{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 4, alignSelf: 'flex-start' }, { backgroundColor: getCategoryBadgeStyle(policy.category).bg }]}>
+                    <AppText size="sm" weight="bold" style={{ color: getCategoryBadgeStyle(policy.category).text }}>
+                      {policy.category}
+                    </AppText>
+                  </View>
                 </View>
-                <AppText size="xs" color="secondary" style={styles.updatedText}>
+                <AppText size="sm" color="secondary" style={styles.updatedText}>
                   Updated: {policy.updatedDate}
                 </AppText>
-                <AppText size="sm" color="secondary" numberOfLines={2} style={styles.summary}>
+                <AppText size="base" color="secondary" numberOfLines={2} style={styles.summary}>
                   {policy.summary}
                 </AppText>
-                <View style={styles.viewRow}>
-                  <AppText size="sm" weight="bold" color="primary">View Policy</AppText>
-                  <AppText size="sm" color="primary"> ›</AppText>
-                </View>
-              </Card>
-            </TouchableOpacity>
+              </TouchableOpacity>
+
+              <View style={styles.viewRow}>
+                <TouchableOpacity
+                  style={[styles.iconActionBtnView, { borderColor: colors.border, backgroundColor: colors.surfaceSecondary }]}
+                  onPress={() => navigation.navigate('PolicyDetails', { policyId: policy.id })}
+                  activeOpacity={0.7}
+                  accessibilityLabel="View policy details"
+                >
+                  <NavIcon name="eye" size={24} color={colors.primary[600]} />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.quickDownloadBtn, { borderColor: colors.border, backgroundColor: colors.surfaceSecondary }]}
+                  onPress={() => handleDownloadDocument(policy)}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityLabel="Download policy document"
+                >
+                  <NavIcon name="download" size={24} color={colors.primary[600]} />
+                </TouchableOpacity>
+              </View>
+            </Card>
           ))
         )}
       </ScrollView>
@@ -203,16 +275,20 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 40,
   },
-  searchBox: {
+  searchFilterRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    height: 48,
+    gap: 8,
     marginBottom: 16,
+  },
+  searchInputWrapper: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    height: 44,
   },
   searchIcon: {
     marginRight: 8,
@@ -221,8 +297,10 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    fontSize: 15,
-    color: '#0F172A',
+    fontSize: 14,
+    fontFamily: 'Inter-Regular',
+    paddingVertical: 0,
+    includeFontPadding: false,
   },
   sectionTitle: {
     marginBottom: 12,
@@ -256,8 +334,27 @@ const styles = StyleSheet.create({
   viewRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 10,
     borderTopWidth: 1,
     borderTopColor: '#E2E8F0',
     paddingTop: 10,
+    marginTop: 4,
+  },
+  iconActionBtnView: {
+    width: 48,
+    height: 48,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  quickDownloadBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });

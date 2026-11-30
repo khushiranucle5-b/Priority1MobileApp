@@ -1,9 +1,56 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
-import { AppText } from './typography/Text';
+import { StyleSheet } from 'react-native';
+import {
+  LayoutDashboard,
+  MapPin,
+  ClipboardCheck,
+  CalendarDays,
+  Route,
+  TriangleAlert,
+  ShieldCheck,
+  Package,
+  WalletCards,
+  CalendarHeart,
+  BookOpen,
+  MessageSquare,
+  LogOut,
+  Menu,
+  Users,
+  Clock,
+  Search,
+  Eye,
+  Pencil,
+  X,
+  Plus,
+  Calendar,
+  User,
+  Settings,
+  Camera,
+  Trash2,
+  Download,
+  FileText,
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Filter,
+  Bell,
+  Lock,
+  HelpCircle,
+  Phone,
+  Shield,
+  Check,
+  Send,
+  Info,
+  Car,
+  Truck,
+  QrCode,
+  UserCheck,
+} from 'lucide-react-native';
+import { useTheme } from '../providers/ThemeProvider';
 
 export type NavIconName =
   | 'dashboard'
+  | 'menu'
   | 'sites'
   | 'employees'
   | 'shifts'
@@ -18,7 +65,39 @@ export type NavIconName =
   | 'policies'
   | 'messages'
   | 'search'
-  | 'eye';
+  | 'eye'
+  | 'edit'
+  | 'close'
+  | 'plus'
+  | 'calendar'
+  | 'profile'
+  | 'settings'
+  | 'camera'
+  | 'delete'
+  | 'download'
+  | 'document'
+  | 'logout'
+  | 'back'
+  | 'arrow-left'
+  | 'chevron-left'
+  | 'chevron-right'
+  | 'filter'
+  | 'bell'
+  | 'lock'
+  | 'help'
+  | 'phone'
+  | 'security'
+  | 'check'
+  | 'send'
+  | 'info'
+  | 'about'
+  | 'visitors'
+  | 'vehicles'
+  | 'car'
+  | 'truck'
+  | 'qr'
+  | 'tasks'
+  | 'dispatches';
 
 interface NavIconProps {
   name: NavIconName;
@@ -29,359 +108,119 @@ interface NavIconProps {
 
 export const NavIcon: React.FC<NavIconProps> = ({
   name,
-  color = '#94A3B8',
-  size = 18,
+  color,
+  size = 28,
   active = false,
 }) => {
-  const iconColor = active ? '#FFFFFF' : color;
-  const strokeWidth = 1.5;
+  const { colors } = useTheme();
+  const iconColor = color || (active ? colors.text : colors.textTertiary);
+  const lucideStrokeWidth = 2;
 
   switch (name) {
     case 'dashboard':
-      // 2x2 Outline Grid Icon
-      return (
-        <View style={[styles.container, { width: size, height: size }]}>
-          <View style={styles.grid2x2}>
-            <View style={[styles.gridCell, { borderColor: iconColor, borderWidth: strokeWidth }]} />
-            <View style={[styles.gridCell, { borderColor: iconColor, borderWidth: strokeWidth }]} />
-            <View style={[styles.gridCell, { borderColor: iconColor, borderWidth: strokeWidth }]} />
-            <View style={[styles.gridCell, { borderColor: iconColor, borderWidth: strokeWidth }]} />
-          </View>
-        </View>
-      );
-
+      return <LayoutDashboard size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'menu':
+      return <Menu size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
     case 'sites':
-      // Outline Pin/Location Icon
-      return (
-        <View style={[styles.container, { width: size, height: size }]}>
-          <View style={[styles.pinHead, { borderColor: iconColor, borderWidth: strokeWidth, borderRadius: size / 2 }]}>
-            <View style={[styles.pinDot, { backgroundColor: iconColor }]} />
-          </View>
-          <View style={[styles.pinPoint, { backgroundColor: iconColor }]} />
-        </View>
-      );
-
+      return <MapPin size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
     case 'employees':
-      // Outline Users Icon
-      return (
-        <View style={[styles.container, { width: size, height: size }]}>
-          <View style={[styles.userHead, { borderColor: iconColor, borderWidth: strokeWidth }]} />
-          <View style={[styles.userBody, { borderColor: iconColor, borderWidth: strokeWidth }]} />
-        </View>
-      );
-
+      return <Users size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
     case 'shifts':
+      return <Clock size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
     case 'attendance':
-      // Outline Clock / Shift Icon
-      return (
-        <View style={[styles.container, { width: size, height: size }]}>
-          <View style={[styles.clockCircle, { borderColor: iconColor, borderWidth: strokeWidth, borderRadius: size / 2 }]}>
-            <View style={[styles.clockHandH, { backgroundColor: iconColor }]} />
-            <View style={[styles.clockHandV, { backgroundColor: iconColor }]} />
-          </View>
-        </View>
-      );
-
+      return <ClipboardCheck size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
     case 'leaves':
-    case 'holidays':
-      // Outline Calendar Icon
-      return (
-        <View style={[styles.container, { width: size, height: size }]}>
-          <View style={[styles.calHeader, { backgroundColor: iconColor }]} />
-          <View style={[styles.calBody, { borderColor: iconColor, borderWidth: strokeWidth }]}>
-            <View style={[styles.calGridLine, { backgroundColor: iconColor }]} />
-          </View>
-        </View>
-      );
-
+      return <CalendarDays size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
     case 'patrol':
-      // Outline Radar Target Icon
-      return (
-        <View style={[styles.container, { width: size, height: size }]}>
-          <View style={[styles.targetOuter, { borderColor: iconColor, borderWidth: strokeWidth, borderRadius: size / 2 }]}>
-            <View style={[styles.targetInner, { borderColor: iconColor, borderWidth: strokeWidth, borderRadius: size / 4 }]} />
-          </View>
-        </View>
-      );
-
+      return <Route size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
     case 'incidents':
-      // Outline Shield-Alert / Warning Icon
-      return (
-        <View style={[styles.container, { width: size, height: size, justifyContent: 'center', alignItems: 'center' }]}>
-          <View style={[styles.triangleOutline, { borderColor: iconColor, borderWidth: strokeWidth }]}>
-            <AppText size="xs" weight="bold" style={{ color: iconColor, fontSize: 10, lineHeight: 12 }}>!</AppText>
-          </View>
-        </View>
-      );
-
+      return <TriangleAlert size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
     case 'loneworker':
-      // Outline Shield Check Icon
-      return (
-        <View style={[styles.container, { width: size, height: size, justifyContent: 'center', alignItems: 'center' }]}>
-          <View style={[styles.shieldBox, { borderColor: iconColor, borderWidth: strokeWidth }]}>
-            <AppText size="xs" weight="bold" style={{ color: iconColor, fontSize: 9, lineHeight: 11 }}>✓</AppText>
-          </View>
-        </View>
-      );
-
+      return <ShieldCheck size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
     case 'assets':
-      // Outline Box / Package Icon
-      return (
-        <View style={[styles.container, { width: size, height: size }]}>
-          <View style={[styles.boxOutline, { borderColor: iconColor, borderWidth: strokeWidth }]}>
-            <View style={[styles.boxTopLine, { backgroundColor: iconColor }]} />
-          </View>
-        </View>
-      );
-
+      return <Package size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
     case 'payslips':
-      // Outline Document / Card Icon
-      return (
-        <View style={[styles.container, { width: size, height: size }]}>
-          <View style={[styles.docOutline, { borderColor: iconColor, borderWidth: strokeWidth }]}>
-            <View style={[styles.docLine, { backgroundColor: iconColor }]} />
-            <View style={[styles.docLineShort, { backgroundColor: iconColor }]} />
-          </View>
-        </View>
-      );
-
+      return <WalletCards size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'holidays':
+      return <CalendarHeart size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
     case 'policies':
-      // Outline Book Icon
-      return (
-        <View style={[styles.container, { width: size, height: size, flexDirection: 'row' }]}>
-          <View style={[styles.bookSpine, { backgroundColor: iconColor }]} />
-          <View style={[styles.bookCover, { borderColor: iconColor, borderWidth: strokeWidth }]} />
-        </View>
-      );
-
-    case 'search':
-      // Outline Search Glass Icon
-      return (
-        <View style={[styles.container, { width: size, height: size }]}>
-          <View style={[styles.searchGlassCircle, { borderColor: iconColor, borderWidth: strokeWidth, borderRadius: (size * 0.75) / 2 }]} />
-          <View style={[styles.searchGlassHandle, { backgroundColor: iconColor }]} />
-        </View>
-      );
-
-    case 'eye':
-      // Outline Eye Icon
-      return (
-        <View style={[styles.container, { width: size, height: size }]}>
-          <View style={[styles.eyeShape, { borderColor: iconColor, borderWidth: strokeWidth }]}>
-            <View style={[styles.eyePupil, { backgroundColor: iconColor }]} />
-          </View>
-        </View>
-      );
-
+      return <BookOpen size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
     case 'messages':
+      return <MessageSquare size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'search':
+      return <Search size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'eye':
+      return <Eye size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'edit':
+      return <Pencil size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'close':
+      return <X size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'plus':
+      return <Plus size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'calendar':
+      return <Calendar size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'profile':
+      return <User size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'settings':
+      return <Settings size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'camera':
+      return <Camera size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'delete':
+      return <Trash2 size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'download':
+      return <Download size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'document':
+      return <FileText size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'logout':
+      return <LogOut size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'back':
+    case 'arrow-left':
+      return <ArrowLeft size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'chevron-left':
+      return <ChevronLeft size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'chevron-right':
+      return <ChevronRight size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'filter':
+      return <Filter size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'bell':
+      return <Bell size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'lock':
+      return <Lock size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'help':
+      return <HelpCircle size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'phone':
+      return <Phone size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'security':
+      return <Shield size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'check':
+      return <Check size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'send':
+      return <Send size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'info':
+    case 'about':
+      return <Info size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'visitors':
+      return <UserCheck size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'vehicles':
+    case 'car':
+      return <Car size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'truck':
+      return <Truck size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'qr':
+      return <QrCode size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'tasks':
+      return <ClipboardCheck size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
+    case 'dispatches':
+      return <Truck size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
     default:
-      // Outline Message Envelope / Chat Bubble Icon
-      return (
-        <View style={[styles.container, { width: size, height: size }]}>
-          <View style={[styles.chatBubble, { borderColor: iconColor, borderWidth: strokeWidth }]}>
-            <View style={[styles.chatDot, { backgroundColor: iconColor }]} />
-          </View>
-        </View>
-      );
+      return <FileText size={size} color={iconColor} strokeWidth={lucideStrokeWidth} />;
   }
 };
+
 
 const styles = StyleSheet.create({
   container: {
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  // Grid
-  grid2x2: {
-    width: '100%',
-    height: '100%',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 2,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  gridCell: {
-    width: 7,
-    height: 7,
-    borderRadius: 1.5,
-  },
-  // Pin
-  pinHead: {
-    width: 14,
-    height: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  pinDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-  },
-  pinPoint: {
-    width: 2,
-    height: 4,
-    marginTop: -1,
-  },
-  // User
-  userHead: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginBottom: 1,
-  },
-  userBody: {
-    width: 14,
-    height: 6,
-    borderTopLeftRadius: 4,
-    borderTopRightRadius: 4,
-  },
-  // Clock
-  clockCircle: {
-    width: 16,
-    height: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  clockHandH: {
-    position: 'absolute',
-    width: 5,
-    height: 1.5,
-    right: 2,
-    top: 7,
-  },
-  clockHandV: {
-    position: 'absolute',
-    width: 1.5,
-    height: 6,
-    top: 2,
-  },
-  // Calendar
-  calHeader: {
-    width: 14,
-    height: 3,
-    borderTopLeftRadius: 2,
-    borderTopRightRadius: 2,
-  },
-  calBody: {
-    width: 14,
-    height: 12,
-    borderBottomLeftRadius: 2,
-    borderBottomRightRadius: 2,
-    paddingTop: 2,
-  },
-  calGridLine: {
-    width: '100%',
-    height: 1,
-  },
-  // Target
-  targetOuter: {
-    width: 16,
-    height: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  targetInner: {
-    width: 8,
-    height: 8,
-  },
-  // Triangle
-  triangleOutline: {
-    width: 15,
-    height: 15,
-    borderRadius: 3,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  // Shield
-  shieldBox: {
-    width: 15,
-    height: 16,
-    borderBottomLeftRadius: 6,
-    borderBottomRightRadius: 6,
-    borderTopLeftRadius: 2,
-    borderTopRightRadius: 2,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  // Box
-  boxOutline: {
-    width: 15,
-    height: 14,
-    borderRadius: 2,
-  },
-  boxTopLine: {
-    width: '100%',
-    height: 2,
-    marginTop: 3,
-  },
-  // Document
-  docOutline: {
-    width: 14,
-    height: 16,
-    borderRadius: 2,
-    padding: 2,
-    gap: 3,
-  },
-  docLine: {
-    width: 8,
-    height: 1.5,
-  },
-  docLineShort: {
-    width: 5,
-    height: 1.5,
-  },
-  // Book
-  bookSpine: {
-    width: 2,
-    height: 15,
-    marginRight: 1,
-  },
-  bookCover: {
-    width: 12,
-    height: 15,
-    borderTopRightRadius: 3,
-    borderBottomRightRadius: 3,
-  },
-  // Chat Bubble
-  chatBubble: {
-    width: 15,
-    height: 13,
-    borderRadius: 4,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  chatDot: {
-    width: 4,
-    height: 1.5,
-  },
-  // Search Glass
-  searchGlassCircle: {
-    width: 11,
-    height: 11,
-    position: 'absolute',
-    top: 1,
-    left: 1,
-  },
-  searchGlassHandle: {
-    position: 'absolute',
-    width: 2,
-    height: 5,
-    bottom: 1,
-    right: 2,
-    transform: [{ rotate: '-45deg' }],
-  },
-  // Eye Icon
-  eyeShape: {
-    width: 15,
-    height: 10,
-    borderRadius: 5,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  eyePupil: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
   },
 });

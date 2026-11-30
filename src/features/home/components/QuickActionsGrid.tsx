@@ -1,54 +1,93 @@
 import React from 'react';
-import { StyleSheet, View, TouchableOpacity } from 'react-native';
+import { StyleSheet, View, TouchableOpacity, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { AppText } from '../../../components/typography/Text';
 import { Heading } from '../../../components/typography/Heading';
 import { useTheme } from '../../../providers/ThemeProvider';
 import { useGuardStore } from '../../../store/useGuardStore';
-
 import { NavIcon, NavIconName } from '../../../components/NavIcon';
 
-const actions: { id: string; title: string; icon: NavIconName; route: string }[] = [
-  { id: '1', title: 'Patrol', icon: 'patrol', route: 'Patrol' },
-  { id: '2', title: 'Incident Report', icon: 'incidents', route: 'Incident' },
-  { id: '3', title: 'Leave Request', icon: 'leaves', route: 'Leave' },
+const actions: { id: string; title: string; icon: NavIconName; route: string; isEmergency?: boolean }[] = [
+  { id: '1', title: 'MY TASKS', icon: 'tasks', route: 'Tasks' },
+  { id: '2', title: 'DISPATCHES', icon: 'dispatches', route: 'Dispatches' },
+  { id: '3', title: 'GATE PASS', icon: 'visitors', route: 'Visitors' },
+  { id: '4', title: 'MY VEHICLE', icon: 'vehicles', route: 'AssignedVehicle' },
+  { id: '5', title: 'FILE INCIDENT', icon: 'incidents', route: 'FileIncident' },
+  { id: '6', title: 'DIRECT MSG', icon: 'messages', route: 'Messages' },
+  { id: '7', title: 'LONE WORK', icon: 'loneworker', route: 'LoneWorker' },
+  { id: '8', title: 'EMERGENCY', icon: 'loneworker', route: 'Emergency', isEmergency: true },
 ];
 
 export const QuickActionsGrid: React.FC = () => {
-  const { colors, borderRadius, shadows } = useTheme();
+  const { colors, borderRadius } = useTheme();
   const navigation = useNavigation<any>();
+  const reportIncident = useGuardStore((state) => state.reportIncident);
+  const guardName = useGuardStore((state) => state.guardName);
+  const assignedSite = useGuardStore((state) => state.assignedSite);
 
-  const handlePress = (route: string) => {
-    if (route === 'Leave') {
-      navigation.navigate('Leave');
-    } else if (route === 'Incident') {
-      navigation.navigate('Incident');
-    } else if (route === 'Patrol') {
-      navigation.navigate('Patrol');
+  const handlePress = (action: typeof actions[0]) => {
+    if (action.isEmergency) {
+      Alert.alert(
+        'Emergency SOS Alert',
+        'Trigger immediate emergency SOS signal to Control Room?',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'SEND SOS ALERT',
+            style: 'destructive',
+            onPress: async () => {
+              await reportIncident({
+                type: 'Emergency SOS',
+                title: 'DASHBOARD EMERGENCY SOS TRIGGERED',
+                description: `Emergency alert triggered by officer ${guardName || 'Khushi Rani'} at ${assignedSite || 'Ahmedabad Plant'}.`,
+                location: assignedSite || 'Ahmedabad Plant',
+                severity: 'Critical',
+              });
+              Alert.alert('SOS Transmitted', 'Emergency SOS signal sent to Control Room & Supervisor.');
+            },
+          },
+        ]
+      );
+    } else {
+      navigation.navigate(action.route);
     }
   };
 
   return (
     <View style={styles.container}>
-      <Heading level="h4" style={styles.title}>Quick Actions</Heading>
-      
+      <Heading level="h4" style={styles.title}>QUICK ACTIONS</Heading>
+
       <View style={styles.grid}>
-        {actions.map((action) => (
-          <TouchableOpacity
-            key={action.id}
-            style={[
-              styles.card,
-              { backgroundColor: colors.surface, borderRadius: borderRadius.lg, ...shadows.sm },
-            ]}
-            onPress={() => handlePress(action.route)}
-            activeOpacity={0.7}
-          >
-            <View style={[styles.iconContainer, { backgroundColor: colors.primary[50], borderRadius: borderRadius.full }]}>
-              <NavIcon name={action.icon} size={20} color="#4F46E5" />
-            </View>
-            <AppText size="sm" weight="medium" style={styles.cardTitle}>{action.title}</AppText>
-          </TouchableOpacity>
-        ))}
+        {actions.map((action) => {
+          const isEm = action.isEmergency;
+          const iconColor = isEm ? colors.error : colors.primary[600];
+          return (
+            <TouchableOpacity
+              key={action.id}
+              style={[
+                styles.card,
+                {
+                  backgroundColor: isEm ? colors.errorLight : colors.surface,
+                  borderColor: isEm ? colors.error : colors.border,
+                  borderRadius: borderRadius.lg,
+                },
+              ]}
+              onPress={() => handlePress(action)}
+              activeOpacity={0.75}
+            >
+              <View style={[styles.iconContainer, { backgroundColor: isEm ? colors.errorLight : colors.surfaceSecondary }]}>
+                <NavIcon name={action.icon} size={30} color={iconColor} />
+              </View>
+              <AppText
+                size="base"
+                weight="bold"
+                style={[styles.cardTitle, { color: isEm ? colors.errorDark : colors.text, fontSize: 18 }]}
+              >
+                {action.title}
+              </AppText>
+            </TouchableOpacity>
+          );
+        })}
       </View>
     </View>
   );
@@ -57,10 +96,11 @@ export const QuickActionsGrid: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     marginHorizontal: 16,
-    marginVertical: 8,
+    marginVertical: 12,
   },
   title: {
-    marginBottom: 12,
+    marginBottom: 10,
+    letterSpacing: 0.8,
   },
   grid: {
     flexDirection: 'row',
@@ -69,23 +109,29 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   card: {
-    width: '31%',
-    paddingVertical: 16,
-    paddingHorizontal: 8,
+    width: '48%',
+    height: 110,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 2,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
   },
   iconContainer: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 8,
-  },
-  icon: {
-    fontSize: 20,
+    marginBottom: 6,
   },
   cardTitle: {
     textAlign: 'center',
-  }
+    letterSpacing: 0.5,
+  },
 });

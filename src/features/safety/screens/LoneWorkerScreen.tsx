@@ -6,10 +6,12 @@ import { AppText } from '../../../components/typography/Text';
 import { Heading } from '../../../components/typography/Heading';
 import { Card } from '../../../components/Card';
 import { Button } from '../../../components/Button';
+import { StatusBadge } from '../../../components/StatusBadge';
 import { useTheme } from '../../../providers/ThemeProvider';
 import { useGuardStore, LoneWorkerHistoryItem } from '../../../store/useGuardStore';
 import { useNavigation } from '@react-navigation/native';
 import { NavIcon } from '../../../components/NavIcon';
+import { formatDisplayTime, isToday } from '../../../utils/dateUtils';
 
 export const LoneWorkerScreen: React.FC = () => {
   const { colors, spacing, borderRadius } = useTheme();
@@ -18,11 +20,12 @@ export const LoneWorkerScreen: React.FC = () => {
     guardName,
     guardId,
     assignedSite,
-    supervisor,
     loneWorker,
     loneWorkerHistory,
     checkInLoneWorker,
+    simulateLoneWorkerAlert,
     reportIncident,
+    isClockedIn,
   } = useGuardStore();
 
   const [verifyingGps, setVerifyingGps] = useState(false);
@@ -34,33 +37,37 @@ export const LoneWorkerScreen: React.FC = () => {
   }, []);
 
   const cooldownMs = 30 * 60 * 1000;
-  const elapsedMs = loneWorker.lastCheckInTimestamp ? nowMs - loneWorker.lastCheckInTimestamp : Infinity;
-  const isCheckInDisabled = loneWorker.lastCheckInTimestamp !== null && elapsedMs < cooldownMs;
-  const remainingMins = isCheckInDisabled ? Math.max(1, Math.ceil((cooldownMs - elapsedMs) / (60 * 1000))) : 0;
+  const lastTs = loneWorker?.lastCheckInTimestamp;
+  const elapsedMs = lastTs ? nowMs - lastTs : Infinity;
+  const isCheckInDisabled = !isClockedIn || (lastTs !== null && lastTs !== undefined && elapsedMs < cooldownMs);
+  const remainingMins = isCheckInDisabled && isClockedIn ? Math.max(1, Math.ceil((cooldownMs - elapsedMs) / (60 * 1000))) : 0;
 
-  // Filter history records for currently logged-in guard only
-  const myHistory = (loneWorkerHistory || []).filter((item) => {
-    if (!item) return false;
-    const matchesId = guardId && item.guardId && item.guardId === guardId;
-    const matchesName = guardName && item.guardName && item.guardName.toLowerCase() === guardName.toLowerCase();
-    const isDefaultGuard = !item.guardId || item.guardId === 'guard-1' || item.guardName === 'Khushi Rani';
-    return matchesId || matchesName || isDefaultGuard;
-  });
+  const todayKey = React.useMemo(() => {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }, []);
 
-  // Group history items by date
-  const groupedHistory = myHistory.reduce<{ [date: string]: LoneWorkerHistoryItem[] }>((acc, item) => {
-    const key = item.dateStr || 'Recent Check-Ins';
-    if (!acc[key]) acc[key] = [];
-    acc[key].push(item);
-    return acc;
-  }, {});
+  // Filter history records strictly for current user and TODAY only
+  const todayHistory = React.useMemo(() => {
+    return (loneWorkerHistory || []).filter((item) => {
+      if (!item) return false;
+      const belongsToUser = (guardId && item.guardId === guardId) ||
+        (guardName && item.guardName && item.guardName.toLowerCase() === guardName.toLowerCase());
+      if (!belongsToUser) return false;
+
+      const itemDate = item.dateStr || (item.timestamp ? new Date(item.timestamp).toISOString().split('T')[0] : '');
+      return itemDate === todayKey || isToday(item.timestamp);
+    });
+  }, [loneWorkerHistory, guardId, guardName, todayKey]);
 
   const handleSafeCheckIn = () => {
     setVerifyingGps(true);
     setTimeout(() => {
       setVerifyingGps(false);
 
-      // Simulate device GPS calculation relative to site (Ahmedabad Plant)
       const mockLat = 23.1145;
       const mockLng = 72.5821;
       const distance = 42; // meters
@@ -75,7 +82,7 @@ export const LoneWorkerScreen: React.FC = () => {
       });
 
       Alert.alert(
-        isVerified ? 'GPS Verified — I\'M SAFE' : 'Location Not Verified',
+        isVerified ? 'GPS Verified — SAFE CHECKED' : 'Location Not Verified',
         isVerified
           ? `Safety check-in verified successfully!\nGPS Location: ${mockLat}° N, ${mockLng}° E\nDistance: ${distance}m inside site radius.`
           : `Device location is outside the allowed site radius (${distance}m). Safety logged as unverified.`,
@@ -123,57 +130,53 @@ export const LoneWorkerScreen: React.FC = () => {
         <Card style={styles.mainSafetyCard}>
           <View style={styles.headerRow}>
             <View style={{ flex: 1 }}>
-              <Heading level="h3" color="primary">{guardName || 'Khushi Rani'}</Heading>
-              <AppText size="xs" color="secondary" style={{ marginTop: 2 }}>
-                {guardId || 'GRD-1024'} • {assignedSite || 'Ahmedabad Plant (Ranucle Zundal)'}
-              </AppText>
-              <AppText size="xs" weight="semibold" style={{ color: '#475569', marginTop: 2 }}>
+              <AppText size="xs" weight="semibold" style={{ color: colors.textSecondary }}>
                 Active Shift: Morning Shift (08:00 AM - 04:00 PM)
               </AppText>
             </View>
 
-            <View style={styles.statusBadge}>
-              <AppText size="xs" weight="bold" style={{ color: '#059669' }}>
-                ● {loneWorker.status || 'SAFE'}
+            <View style={[styles.statusBadge, { backgroundColor: isClockedIn ? colors.successLight : colors.surfaceSecondary }]}>
+              <AppText size="xs" weight="bold" style={{ color: isClockedIn ? colors.successDark : colors.textSecondary }}>
+                ● {isClockedIn ? (loneWorker.status || 'SAFE') : 'NOT ACTIVE'}
               </AppText>
             </View>
           </View>
 
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: colors.borderStrong }]} />
 
           {/* Timestamps Row */}
           <View style={styles.timestampsGrid}>
             <View style={styles.timeBox}>
               <AppText size="xs" color="secondary">Last Check-In</AppText>
               <AppText size="md" weight="bold" color="primary" style={{ marginTop: 2 }}>
-                {loneWorker.lastCheckIn || '10:00:15 AM'}
+                {isClockedIn ? (loneWorker.lastCheckIn || '--:--') : 'None'}
               </AppText>
             </View>
 
             <View style={styles.timeBox}>
               <AppText size="xs" color="secondary">Next Check Due</AppText>
-              <AppText size="md" weight="bold" style={{ color: '#D97706', marginTop: 2 }}>
-                {loneWorker.nextCheckRequired || '11:00:00 AM'}
+              <AppText size="md" weight="bold" style={{ color: isClockedIn ? colors.warningDark : colors.textSecondary, marginTop: 2 }}>
+                {isClockedIn ? (loneWorker.nextCheckRequired || '--:--') : 'Clock In Required'}
               </AppText>
             </View>
           </View>
 
           {/* Geofence Status Indicator */}
-          <View style={styles.gpsBox}>
+          <View style={[styles.gpsBox, { backgroundColor: colors.successLight, borderColor: colors.success }]}>
             <View style={{ marginRight: 6 }}>
-              <NavIcon name="patrol" size={16} color="#059669" />
+              <NavIcon name="patrol" size={16} color={colors.successDark} />
             </View>
-            <AppText size="xs" weight="bold" style={{ color: '#065F46' }}>
+            <AppText size="xs" weight="bold" style={{ color: colors.successDark }}>
               GPS Verified — Inside allowed geofence (200m radius)
             </AppText>
           </View>
 
-          {/* Two Glove-Friendly 54px Action Buttons */}
+          {/* Action Buttons (60px Glove-Friendly) */}
           <View style={styles.actionsBox}>
             {verifyingGps ? (
-              <View style={styles.loadingButton}>
-                <ActivityIndicator size="small" color="#FFFFFF" />
-                <AppText size="sm" weight="bold" style={{ color: '#FFFFFF', marginLeft: 8 }}>
+              <View style={[styles.loadingButton, { backgroundColor: colors.successDark }]}>
+                <ActivityIndicator size="small" color={colors.surface} />
+                <AppText size="base" weight="bold" style={{ color: colors.surface, marginLeft: 8 }}>
                   Verifying Device GPS...
                 </AppText>
               </View>
@@ -181,9 +184,11 @@ export const LoneWorkerScreen: React.FC = () => {
               <View>
                 <Button
                   title={
-                    isCheckInDisabled
-                      ? `✓ SAFE VERIFIED (${remainingMins}m remaining)`
-                      : "I'M SAFE"
+                    !isClockedIn
+                      ? "Clock In Required"
+                      : isCheckInDisabled
+                        ? "SAFE CHECKED"
+                        : "SAFETY CHECKED"
                   }
                   variant={isCheckInDisabled ? "secondary" : "primary"}
                   size="large"
@@ -191,14 +196,14 @@ export const LoneWorkerScreen: React.FC = () => {
                   disabled={isCheckInDisabled}
                   onPress={handleSafeCheckIn}
                   style={{
-                    backgroundColor: isCheckInDisabled ? '#94A3B8' : '#059669',
-                    height: 54,
+                    backgroundColor: isCheckInDisabled ? undefined : colors.successDark,
+                    height: 60,
                   }}
                 />
 
-                {isCheckInDisabled && (
+                {isClockedIn && isCheckInDisabled && (
                   <AppText size="xs" color="secondary" style={{ textAlign: 'center', marginTop: 6 }}>
-                    ✓ Safety verified at {loneWorker.lastCheckIn}. Next check-in re-enables in {remainingMins} mins (at {loneWorker.nextCheckRequired}).
+                    Safety verified at {loneWorker.lastCheckIn}. Next check-in re-enables in {remainingMins} mins (at {loneWorker.nextCheckRequired}).
                   </AppText>
                 )}
               </View>
@@ -206,91 +211,90 @@ export const LoneWorkerScreen: React.FC = () => {
 
             <Button
               title="REPORT ISSUE / SOS"
-              variant="danger"
+              variant="emergency"
               size="large"
               fullWidth
               onPress={handleReportSOS}
-              style={{ backgroundColor: '#DC2626', height: 54 }}
+              style={{ height: 60 }}
+            />
+
+            <Button
+              title="⏱️ TEST LONE WORKER ALARM (10s)"
+              variant="outline"
+              size="large"
+              fullWidth
+              onPress={() => {
+                simulateLoneWorkerAlert(10);
+                Alert.alert(
+                  'Test Alarm Scheduled (10s)',
+                  'Lone Worker alarm will trigger in 10 seconds.\n\nNow close the app and lock your screen to verify screen wake-up, alarm tone, and lockscreen notification!'
+                );
+              }}
+              style={{ height: 50, borderColor: colors.primary[600] }}
             />
           </View>
         </Card>
 
-        {/* Safety Check-In History Header */}
-        <Heading level="h4" style={styles.historyTitle}>
-          Safety Check-In History ({myHistory.length})
-        </Heading>
+        {/* Today's Safety Check History Section */}
+        <View style={styles.sectionHeaderRow}>
+          <Heading level="h4">Today's Safety Check History</Heading>
+          <AppText size="xs" color="secondary" weight="bold">({todayHistory.length})</AppText>
+        </View>
 
-        {Object.keys(groupedHistory).length === 0 ? (
-          <Card style={{ padding: 24, alignItems: 'center' }}>
-            <NavIcon name="loneworker" size={32} color="#94A3B8" />
-            <AppText size="sm" color="secondary" style={{ marginTop: 10, textAlign: 'center' }}>
-              No safety check-ins logged for your account today.
+        {todayHistory.length === 0 ? (
+          <Card style={styles.emptyTodayCard}>
+            <NavIcon name="loneworker" size={32} color={colors.textSecondary} />
+            <Heading level="h4" color="primary" style={{ marginTop: 10 }}>
+              No safety checks today
+            </Heading>
+            <AppText size="xs" color="secondary" style={{ marginTop: 4, textAlign: 'center' }}>
+              Your completed safety checks will appear here.
             </AppText>
           </Card>
         ) : (
-          Object.keys(groupedHistory).map((dateKey) => (
-            <View key={dateKey} style={styles.dateGroupBlock}>
-              <AppText size="xs" weight="bold" style={styles.dateGroupHeader}>
-                {dateKey.toUpperCase()}
-              </AppText>
+          todayHistory.map((item) => {
+            const isSafe = item.status === 'Safe' || item.status === 'SAFE';
 
-              {groupedHistory[dateKey].map((item) => {
-                const isGpsValid = item.gpsStatus === 'GPS Verified';
-                const gpsColors = isGpsValid ? { bg: '#D1FAE5', text: '#059669' } : { bg: '#FEE2E2', text: '#DC2626' };
-                const onTimeColors = item.onTimeStatus === 'On Time' ? { bg: '#ECFDF5', text: '#047857' } : { bg: '#FEF3C7', text: '#D97706' };
+            return (
+              <Card key={item.id} style={styles.todayCard}>
+                <View style={styles.todayCardTop}>
+                  <View style={{ flex: 1 }}>
+                    <Heading level="h4" color="primary">
+                      {formatDisplayTime(item.exactTime || item.timestamp)}
+                    </Heading>
+                    <AppText size="xs" color="secondary" weight="semibold" style={{ marginTop: 2 }}>
+                      {item.siteName || 'Ahmedabad Plant'}
+                    </AppText>
 
-                return (
-                  <Card key={item.id} style={styles.historyCard}>
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={() => navigation.navigate('LoneWorkerDetails', { recordId: item.id })}
-                    >
-                      <View style={styles.historyHeaderRow}>
-                        <View style={{ flex: 1 }}>
-                          <Heading level="h4" color="primary">
-                            {item.exactTime || '10:00:15 AM'}
-                          </Heading>
-                          <AppText size="xs" color="secondary" style={{ marginTop: 2 }}>
-                            {item.siteName || 'Ahmedabad Plant'}
-                          </AppText>
-                        </View>
+                    <View style={{ marginTop: 6 }}>
+                      <StatusBadge status={isSafe ? 'Safe' : (item.status || 'Verified')} size="sm" />
+                    </View>
+                  </View>
 
-                        <TouchableOpacity
-                          style={styles.viewIconButton}
-                          onPress={() => navigation.navigate('LoneWorkerDetails', { recordId: item.id })}
-                          activeOpacity={0.7}
-                        >
-                          <NavIcon name="eye" size={18} color="#4F46E5" />
-                        </TouchableOpacity>
-                      </View>
-
-                      {/* Status Badges Row */}
-                      <View style={styles.historyBadgesRow}>
-                        <View style={[styles.historyTag, { backgroundColor: gpsColors.bg }]}>
-                          <AppText size="xs" weight="bold" style={{ color: gpsColors.text }}>
-                            ● {item.gpsStatus}
-                          </AppText>
-                        </View>
-
-                        <View style={[styles.historyTag, { backgroundColor: onTimeColors.bg }]}>
-                          <AppText size="xs" weight="bold" style={{ color: onTimeColors.text }}>
-                            ● {item.onTimeStatus}
-                          </AppText>
-                        </View>
-
-                        <View style={[styles.historyTag, { backgroundColor: '#F1F5F9' }]}>
-                          <AppText size="xs" weight="bold" style={{ color: '#475569' }}>
-                            {item.status}
-                          </AppText>
-                        </View>
-                      </View>
-                    </TouchableOpacity>
-                  </Card>
-                );
-              })}
-            </View>
-          ))
+                  <TouchableOpacity
+                    style={[styles.iconActionBtnView, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
+                    onPress={() => navigation.navigate('LoneWorkerDetails', { recordId: item.id })}
+                    activeOpacity={0.7}
+                    accessibilityRole="button"
+                    accessibilityLabel={`View details for ${formatDisplayTime(item.exactTime || item.timestamp)}`}
+                  >
+                    <NavIcon name="eye" size={24} color={colors.primary[600]} />
+                  </TouchableOpacity>
+                </View>
+              </Card>
+            );
+          })
         )}
+
+        {/* View Full History Button */}
+        <Button
+          title="📋 View Full History"
+          variant="secondary"
+          size="large"
+          fullWidth
+          onPress={() => navigation.navigate('SafetyHistory')}
+          style={[styles.fullHistoryBtn, { borderColor: colors.borderStrong }]}
+        />
 
       </ScrollView>
     </ScreenLayout>
@@ -304,7 +308,7 @@ const styles = StyleSheet.create({
   },
   mainSafetyCard: {
     padding: 18,
-    marginBottom: 18,
+    marginBottom: 20,
   },
   headerRow: {
     flexDirection: 'row',
@@ -312,14 +316,12 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   statusBadge: {
-    backgroundColor: '#D1FAE5',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
   },
   divider: {
     height: 1,
-    backgroundColor: '#E2E8F0',
     marginVertical: 14,
   },
   timestampsGrid: {
@@ -334,64 +336,53 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#ECFDF5',
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderWidth: 1.5,
     borderRadius: 8,
-    padding: 10,
+    padding: 12,
     marginBottom: 16,
   },
   actionsBox: {
     gap: 12,
   },
   loadingButton: {
-    height: 54,
-    backgroundColor: '#059669',
+    height: 60,
     borderRadius: 8,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  historyTitle: {
-    marginBottom: 12,
-  },
-  dateGroupBlock: {
-    marginBottom: 14,
-  },
-  dateGroupHeader: {
-    color: '#64748B',
-    letterSpacing: 0.5,
-    marginBottom: 8,
-    marginLeft: 2,
-  },
-  historyCard: {
-    padding: 16,
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: 10,
   },
-  historyHeaderRow: {
+  todayCard: {
+    padding: 14,
+    marginBottom: 10,
+  },
+  todayCardTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  historyBadgesRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 10,
-  },
-  historyTag: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
-  },
-  viewIconButton: {
-    width: 44,
-    height: 44,
+  iconActionBtnView: {
+    width: 48,
+    height: 48,
     borderRadius: 10,
-    backgroundColor: '#EEF2FF',
-    borderWidth: 1,
-    borderColor: '#C7D2FE',
+    borderWidth: 1.5,
     justifyContent: 'center',
     alignItems: 'center',
+    marginLeft: 12,
+  },
+  emptyTodayCard: {
+    padding: 24,
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  fullHistoryBtn: {
+    height: 56,
+    marginTop: 12,
+    borderWidth: 1.5,
   },
 });

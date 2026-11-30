@@ -4,14 +4,26 @@ import { useNavigation } from '@react-navigation/native';
 import { Heading } from './typography/Heading';
 import { AppText } from './typography/Text';
 import { useTheme } from '../providers/ThemeProvider';
+import { useDrawerStore } from '../store/useDrawerStore';
+import { NavIcon } from './NavIcon';
 
 interface PageHeaderProps {
   title: string;
   showBack?: boolean;
   onBack?: () => void;
+  showMenu?: boolean;
+  onMenuPress?: () => void;
+  rightComponent?: React.ReactNode;
 }
 
-export const PageHeader: React.FC<PageHeaderProps> = ({ title, showBack = false, onBack }) => {
+export const PageHeader: React.FC<PageHeaderProps> = ({
+  title,
+  showBack = false,
+  onBack,
+  showMenu,
+  onMenuPress,
+  rightComponent,
+}) => {
   const { spacing, colors } = useTheme();
   const navigation = useNavigation();
 
@@ -19,22 +31,55 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ title, showBack = false,
     if (onBack) {
       onBack();
     } else {
-      navigation.goBack();
+      if (navigation.canGoBack()) {
+        navigation.goBack();
+      } else {
+        (navigation as any).navigate('Home');
+      }
+    }
+  };
+
+  const handleMenu = () => {
+    if (onMenuPress) {
+      onMenuPress();
+    } else {
+      useDrawerStore.getState().openDrawer();
     }
   };
 
   return (
-    <View style={[styles.container, { paddingHorizontal: spacing.base, paddingVertical: spacing.md }]}>
-      {showBack && (
-        <TouchableOpacity 
-          style={styles.backButton} 
+    <View style={[styles.container, { paddingHorizontal: spacing.base, paddingVertical: spacing.sm }]}>
+      {showBack ? (
+        <TouchableOpacity
+          style={styles.leftButton}
           onPress={handleBack}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          activeOpacity={0.7}
+          accessibilityLabel="Go back"
         >
-          <AppText size="xl" color="primary">←</AppText>
+          <View pointerEvents="none">
+            <NavIcon name="arrow-left" size={24} color={colors.text} />
+          </View>
         </TouchableOpacity>
+      ) : showMenu !== false ? (
+        <TouchableOpacity
+          style={styles.leftButton}
+          onPress={handleMenu}
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          activeOpacity={0.7}
+          accessibilityLabel="Open menu"
+        >
+          <View pointerEvents="none">
+            <NavIcon name="menu" size={24} color={colors.text} />
+          </View>
+        </TouchableOpacity>
+      ) : null}
+      <Heading level="h2" style={styles.title} numberOfLines={1}>{title}</Heading>
+      {rightComponent && (
+        <View style={styles.rightComponentContainer}>
+          {rightComponent}
+        </View>
       )}
-      <Heading level="h3" style={styles.title}>{title}</Heading>
     </View>
   );
 };
@@ -45,16 +90,36 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-    minHeight: 56,
+    minHeight: 64,
   },
-  backButton: {
+  leftButton: {
     position: 'absolute',
-    left: 16,
+    left: 12,
     zIndex: 10,
     justifyContent: 'center',
-    height: '100%',
+    alignItems: 'center',
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+  },
+  backArrowText: {
+    fontSize: 28,
+    fontWeight: '700',
+    lineHeight: 32,
   },
   title: {
     textAlign: 'center',
+    paddingHorizontal: 60, // Space for absolute buttons
+    flex: 1,
+  },
+  rightComponentContainer: {
+    position: 'absolute',
+    right: 12,
+    zIndex: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+    height: '100%',
+    minWidth: 56,
+    minHeight: 56,
   }
 });

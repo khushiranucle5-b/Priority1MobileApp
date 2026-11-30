@@ -5,54 +5,52 @@ import { AppText } from '../../../components/typography/Text';
 import { Heading } from '../../../components/typography/Heading';
 import { useTheme } from '../../../providers/ThemeProvider';
 
+import { useNavigation } from '@react-navigation/native';
 import { useGuardStore } from '../../../store/useGuardStore';
 
-export const PersonalInformationCard: React.FC = () => {
-  const { colors, spacing } = useTheme();
-  const { guardName, guardEmail } = useGuardStore();
+import { typography } from '../../../theme/tokens/typography';
 
-  const handleEditProfile = () => {
-    // Placeholder function
-    console.log('handleEditProfile called');
-  };
+export const PersonalInformationCard: React.FC = () => {
+  const { borderRadius, colors } = useTheme();
+  const navigation = useNavigation<any>();
+  const { guardName, guardEmail, phone, dateOfBirth, gender, bloodGroup, address } = useGuardStore();
 
   return (
-    <Card variant="elevated" style={styles.card}>
+    <Card variant="outlined" style={[styles.card, { backgroundColor: colors.surface, borderRadius: borderRadius.lg, borderColor: colors.borderStrong }]}>
       <View style={styles.header}>
-        <Heading level="h4">Personal Information</Heading>
-        <TouchableOpacity onPress={handleEditProfile} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <AppText size="sm" color="primary" weight="medium">Edit</AppText>
-        </TouchableOpacity>
+        <Heading level="h3" color="primary" style={styles.title}>PERSONAL INFORMATION</Heading>
       </View>
       
-      <View style={[styles.grid, { marginTop: spacing.sm }]}>
+      <View style={[styles.divider, { backgroundColor: colors.borderStrong }]} />
+
+      <View style={styles.grid}>
         <View style={styles.row}>
-          <AppText size="sm" color="secondary" style={styles.label}>Full Name</AppText>
-          <AppText size="sm" weight="medium" style={styles.value}>{guardName || 'N/A'}</AppText>
+          <AppText style={[styles.label, { color: colors.textSecondary }]}>Full Name</AppText>
+          <AppText style={[styles.value, { color: colors.text }]}>{guardName || 'Security Officer'}</AppText>
         </View>
-        <View style={[styles.row, { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 }]}>
-          <AppText size="sm" color="secondary" style={styles.label}>Mobile Number</AppText>
-          <AppText size="sm" weight="medium" style={styles.value}>+1 987-654-3210</AppText>
+        <View style={[styles.row, { borderTopWidth: 1, borderTopColor: colors.borderStrong, paddingTop: 10 }]}>
+          <AppText style={[styles.label, { color: colors.textSecondary }]}>Mobile Number</AppText>
+          <AppText style={[styles.value, { color: colors.text }]}>{phone || 'N/A'}</AppText>
         </View>
-        <View style={[styles.row, { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 }]}>
-          <AppText size="sm" color="secondary" style={styles.label}>Email Address</AppText>
-          <AppText size="sm" weight="medium" style={styles.value}>{guardEmail || 'N/A'}</AppText>
+        <View style={[styles.row, { borderTopWidth: 1, borderTopColor: colors.borderStrong, paddingTop: 10 }]}>
+          <AppText style={[styles.label, { color: colors.textSecondary }]}>Email Address</AppText>
+          <AppText style={[styles.value, { color: colors.text }]}>{guardEmail || 'N/A'}</AppText>
         </View>
-        <View style={[styles.row, { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 }]}>
-          <AppText size="sm" color="secondary" style={styles.label}>Date of Birth</AppText>
-          <AppText size="sm" weight="medium" style={styles.value}>Oct 12, 1990</AppText>
+        <View style={[styles.row, { borderTopWidth: 1, borderTopColor: colors.borderStrong, paddingTop: 10 }]}>
+          <AppText style={[styles.label, { color: colors.textSecondary }]}>Date of Birth</AppText>
+          <AppText style={[styles.value, { color: colors.text }]}>{dateOfBirth || 'N/A'}</AppText>
         </View>
-        <View style={[styles.row, { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 }]}>
-          <AppText size="sm" color="secondary" style={styles.label}>Gender</AppText>
-          <AppText size="sm" weight="medium" style={styles.value}>Male</AppText>
+        <View style={[styles.row, { borderTopWidth: 1, borderTopColor: colors.borderStrong, paddingTop: 10 }]}>
+          <AppText style={[styles.label, { color: colors.textSecondary }]}>Gender</AppText>
+          <AppText style={[styles.value, { color: colors.text }]}>{gender || 'N/A'}</AppText>
         </View>
-        <View style={[styles.row, { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 }]}>
-          <AppText size="sm" color="secondary" style={styles.label}>Blood Group</AppText>
-          <AppText size="sm" weight="medium" style={styles.value}>O+</AppText>
+        <View style={[styles.row, { borderTopWidth: 1, borderTopColor: colors.borderStrong, paddingTop: 10 }]}>
+          <AppText style={[styles.label, { color: colors.textSecondary }]}>Blood Group</AppText>
+          <AppText style={[styles.value, { color: colors.text }]}>{bloodGroup || 'N/A'}</AppText>
         </View>
-        <View style={[styles.row, { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 }]}>
-          <AppText size="sm" color="secondary" style={styles.label}>Address</AppText>
-          <AppText size="sm" weight="medium" style={styles.value}>123 Main St, Springfield, IL</AppText>
+        <View style={[styles.row, { borderTopWidth: 1, borderTopColor: colors.borderStrong, paddingTop: 10 }]}>
+          <AppText style={[styles.label, { color: colors.textSecondary }]}>Address</AppText>
+          <AppText style={[styles.value, { color: colors.text }]}>{address || 'N/A'}</AppText>
         </View>
       </View>
     </Card>
@@ -62,28 +60,39 @@ export const PersonalInformationCard: React.FC = () => {
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,
-    marginVertical: 8,
+    marginVertical: 10,
+    padding: 18,
+    borderWidth: 1,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+  },
+  title: {
+    ...typography.presets.cardTitle,
+    letterSpacing: 0.5,
+  },
+  divider: {
+    height: 1,
+    marginVertical: 14,
   },
   grid: {
-    gap: 8,
+    gap: 12,
   },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    paddingVertical: 2,
+    alignItems: 'center',
   },
   label: {
     flex: 1,
+    ...typography.presets.label,
   },
   value: {
-    flex: 2,
+    flex: 1.5,
     textAlign: 'right',
-  }
+    ...typography.presets.body,
+    fontWeight: '600',
+  },
 });

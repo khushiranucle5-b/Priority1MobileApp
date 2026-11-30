@@ -1,6 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SEED_DATA } from '../constants/seedData';
 import { LoggerService } from './logger.service';
+import { TaskRecord } from '../features/tasks/types/task.types';
+import { DispatchRecord } from '../features/dispatches/types/dispatch.types';
+
+export type DBTask = TaskRecord;
+export type DBDispatch = DispatchRecord;
 
 const DB_PREFIX = 'p1_db_';
 
@@ -31,6 +36,14 @@ export interface DBEmployee {
   siteId?: string;
   supervisor?: string;
   supervisorId?: string;
+  dateOfBirth?: string;
+  gender?: string;
+  bloodGroup?: string;
+  address?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  emergencyContactRelation?: string;
+  profilePic?: string;
 }
 
 export interface DBShift {
@@ -58,6 +71,18 @@ export interface DBSiteDocument {
   downloadUrl?: string;
 }
 
+export interface DBEmployeeDocument {
+  id: string;
+  employeeId: string;
+  name: string;
+  type: string;
+  uri: string;
+  fileName: string;
+  mimeType: string;
+  uploadedAt: string;
+  status: 'Pending' | 'Verified' | 'Expired' | string;
+}
+
 export interface DBSiteCheckpoint {
   id: string;
   name: string;
@@ -65,6 +90,14 @@ export interface DBSiteCheckpoint {
   location: string;
   status: string;
   sequence: number;
+  type?: 'QR Tag' | 'NFC Tag' | 'BLE Beacon' | string;
+  tagId?: string;
+  patrolOrder?: number;
+  scanWindowMins?: number;
+  graceTimeMins?: number;
+  requiredImage?: boolean;
+  requiredComment?: boolean;
+  autoIncidentMissed?: boolean;
 }
 
 export interface DBSiteSafetyRule {
@@ -77,19 +110,91 @@ export interface DBSiteSafetyRule {
 
 export interface DBSiteChecklist {
   id: string;
+  priority?: string;
   title: string;
   category: string;
-  itemsCount: number;
-  frequency: string;
+  description?: string;
+  steps?: string[];
+  itemsCount?: number;
+  frequency?: string;
   status: string;
 }
 
 export interface DBSitePostOrder {
   id: string;
+  priority?: string;
   title: string;
+  category?: string;
   version: string;
-  lastUpdated: string;
+  effectiveDate?: string;
+  expiryDate?: string;
+  lastUpdated?: string;
   status: string;
+}
+
+export interface DBSiteContact {
+  primaryContactName?: string;
+  contactEmail?: string;
+  primaryPhone?: string;
+  alternatePhone?: string;
+}
+
+export interface DBSiteOperationalSettings {
+  requireGpsEnabled?: boolean;
+  enableLocationTracking?: boolean;
+  enableShiftScheduling?: boolean;
+  allowGuardMobileAccess?: boolean;
+}
+
+export interface DBSiteGeofence {
+  boundaryType?: string;
+  latitude: number;
+  longitude: number;
+  radiusMeters: number;
+  status?: string;
+  enableGeofenceValidation?: boolean;
+  requireGeofenceClockIn?: boolean;
+  requireGeofenceClockOut?: boolean;
+  requireLocationPermission?: boolean;
+  outsideBoundaryAction?: string;
+  accuracyThresholdMeters?: number;
+}
+
+export interface DBSiteSafetyConfig {
+  shiftRules?: {
+    minMinsBeforeShift: number;
+    maxMinsAfterShift: number;
+    minMinsBeforeEnd: number;
+    maxMinsAfterEnd: number;
+  };
+  officerShiftChecks?: {
+    enabled: boolean;
+    intervalMins: number;
+    graceMins: number;
+  };
+  loneWorkerChecks?: {
+    enabled: boolean;
+    intervalMins: number;
+    graceMins: number;
+  };
+  gpsAccuracyThresholdMeters?: number;
+  batteryThresholdPercent?: number;
+  sosRequired?: boolean;
+  autoIncidentEscalation?: boolean;
+  missedPatrolEscalation?: boolean;
+  offlineModeAllowed?: boolean;
+  autoLogoutHours?: number;
+  customRules?: DBSiteSafetyRule[];
+}
+
+export interface DBSiteUser {
+  id: string;
+  name: string;
+  username?: string;
+  email: string;
+  role: string;
+  shiftTiming?: string;
+  shiftPeriod?: string;
 }
 
 export interface DBSite {
@@ -105,7 +210,7 @@ export interface DBSite {
   guardsCount: number;
   riskLevel: 'Low' | 'Medium' | 'High' | string;
   contractEnd: string;
-  status: 'active' | 'inactive' | string;
+  status: 'active' | 'inactive' | 'Active' | 'Inactive' | string;
   addressLine1: string;
   addressLine2?: string;
   city: string;
@@ -117,11 +222,16 @@ export interface DBSite {
     longitude: number;
     radiusMeters: number;
   };
+  contact?: DBSiteContact;
+  operationalSettings?: DBSiteOperationalSettings;
+  internalNotes?: string;
+  geofence?: DBSiteGeofence;
   postOrders?: DBSitePostOrder[];
   checklists?: DBSiteChecklist[];
-  safetyRules?: DBSiteSafetyRule[];
+  safetyRules?: DBSiteSafetyRule[] | DBSiteSafetyConfig;
+  safetyConfig?: DBSiteSafetyConfig;
   tourCheckpoints?: DBSiteCheckpoint[];
-  assignedUsers?: { id: string; name: string; role: string; email: string }[];
+  assignedUsers?: DBSiteUser[];
   documents?: DBSiteDocument[];
 }
 
@@ -157,19 +267,28 @@ export interface DBAttendance {
 
 export interface DBPatrol {
   id: string;
+  patrolCode?: string;
+  title?: string;
   companyId: string;
   site: string;
   siteId?: string;
+  route?: string;
   guard: string;
   guardId?: string;
+  guardEmail?: string;
   date: string;
   startTime: string;
-  endTime: string;
-  status: 'completed' | 'in_progress' | 'pending' | string;
+  endTime?: string;
+  scheduledStartTime?: string;
+  scheduledEndTime?: string;
+  scheduledStartTimeIso?: string;
+  startBufferMinutes?: number;
+  status: 'completed' | 'in_progress' | 'assigned' | 'pending' | 'missed' | 'overdue' | 'Scheduled' | 'Completed' | 'In Progress' | string;
   checkpoints: number;
   scanned: number;
   missed: number;
   incidents: number;
+  lastCheckpoint?: string;
 }
 
 export interface DBLeave {
@@ -245,9 +364,18 @@ export const initializeDB = async (forceReset = false) => {
     const rawEmployees = await AsyncStorage.getItem(`${DB_PREFIX}employees`);
     const hasG1001 = rawEmployees && rawEmployees.includes('G-1001');
     const hasEmp103 = rawEmployees && rawEmployees.includes('emp-103');
+    
+    // Force a one-time reset to clear any Bloated Base64 data from previous tests
+    const bloatCleared = await AsyncStorage.getItem(`${DB_PREFIX}bloat_cleared_v1`);
 
-    if (!initialized || !hasG1001 || !hasEmp103 || forceReset) {
+    if (!initialized || !hasG1001 || !hasEmp103 || forceReset || !bloatCleared) {
       console.log('Initializing local AsyncStorage DB from seed data...');
+      
+      if (!bloatCleared) {
+        await AsyncStorage.removeItem(`${DB_PREFIX}attendance`);
+        await AsyncStorage.removeItem(`${DB_PREFIX}employees`);
+        await AsyncStorage.setItem(`${DB_PREFIX}bloat_cleared_v1`, 'true');
+      }
       
       // Load all seed keys
       const keys = Object.keys(SEED_DATA) as (keyof typeof SEED_DATA)[];
@@ -273,6 +401,13 @@ export const initializeDB = async (forceReset = false) => {
           siteId: 's-01',
           supervisor: 'Jane Smith',
           supervisorId: 'emp-102',
+          dateOfBirth: 'Oct 12, 1990',
+          gender: 'Male',
+          bloodGroup: 'O+',
+          address: '123 Main St, Springfield, IL',
+          emergencyContactName: 'Sarah Smith',
+          emergencyContactPhone: '+1 555 0199',
+          emergencyContactRelation: 'Spouse',
         },
         {
           id: 'emp-102',
@@ -334,44 +469,177 @@ export const initializeDB = async (forceReset = false) => {
       ];
       await AsyncStorage.setItem(`${DB_PREFIX}shifts`, JSON.stringify(shiftsList));
 
-      // Seed today's patrol for G-1001
+      // Seed today's 5 patrols for G-1001 / guard-1 starting from 02:00 PM
       const patrolsList: DBPatrol[] = [
         {
-          id: 'patrol-today',
+          id: 'patrol-today-1400',
+          patrolCode: `PT-${todayStr.replace(/-/g, '')}-01`,
+          title: 'Early Afternoon Facility Patrol',
           companyId: 'c-1',
           site: 'Ahmedabad Plant',
           siteId: 's-01',
+          route: 'Main Entrance & Lobby Route',
           guard: 'John Smith',
           guardId: 'G-1001',
+          guardEmail: 'john@priority-one.io',
           date: todayStr,
-          startTime: '08:00 AM',
-          endTime: '04:00 PM',
-          status: 'pending',
+          startTime: '02:00 PM',
+          scheduledStartTime: '02:00 PM',
+          scheduledEndTime: '03:00 PM',
+          startBufferMinutes: 15,
+          status: 'Scheduled',
           checkpoints: 5,
           scanned: 0,
           missed: 0,
           incidents: 0,
-        }
+          lastCheckpoint: 'Pending Start',
+        },
+        {
+          id: 'patrol-today-1600',
+          patrolCode: `PT-${todayStr.replace(/-/g, '')}-02`,
+          title: 'Late Afternoon Dock Patrol',
+          companyId: 'c-1',
+          site: 'Ahmedabad Plant',
+          siteId: 's-01',
+          route: 'Loading Dock & Bay Route',
+          guard: 'John Smith',
+          guardId: 'G-1001',
+          guardEmail: 'john@priority-one.io',
+          date: todayStr,
+          startTime: '04:00 PM',
+          scheduledStartTime: '04:00 PM',
+          scheduledEndTime: '05:00 PM',
+          startBufferMinutes: 15,
+          status: 'Scheduled',
+          checkpoints: 5,
+          scanned: 0,
+          missed: 0,
+          incidents: 0,
+          lastCheckpoint: 'Pending Start',
+        },
+        {
+          id: 'patrol-today-1800',
+          patrolCode: `PT-${todayStr.replace(/-/g, '')}-03`,
+          title: 'Early Evening Shift Change Patrol',
+          companyId: 'c-1',
+          site: 'Ahmedabad Plant',
+          siteId: 's-01',
+          route: 'Perimeter Gate A & Fence Route',
+          guard: 'John Smith',
+          guardId: 'G-1001',
+          guardEmail: 'john@priority-one.io',
+          date: todayStr,
+          startTime: '06:00 PM',
+          scheduledStartTime: '06:00 PM',
+          scheduledEndTime: '07:00 PM',
+          startBufferMinutes: 15,
+          status: 'Scheduled',
+          checkpoints: 5,
+          scanned: 0,
+          missed: 0,
+          incidents: 0,
+          lastCheckpoint: 'Pending Start',
+        },
+        {
+          id: 'patrol-today-2000',
+          patrolCode: `PT-${todayStr.replace(/-/g, '')}-04`,
+          title: 'Night Main Perimeter Patrol',
+          companyId: 'c-1',
+          site: 'Ahmedabad Plant',
+          siteId: 's-01',
+          route: 'Night Perimeter & Gate B Route',
+          guard: 'John Smith',
+          guardId: 'G-1001',
+          guardEmail: 'john@priority-one.io',
+          date: todayStr,
+          startTime: '08:00 PM',
+          scheduledStartTime: '08:00 PM',
+          scheduledEndTime: '09:00 PM',
+          startBufferMinutes: 15,
+          status: 'Scheduled',
+          checkpoints: 5,
+          scanned: 0,
+          missed: 0,
+          incidents: 0,
+          lastCheckpoint: 'Pending Start',
+        },
+        {
+          id: 'patrol-today-2200',
+          patrolCode: `PT-${todayStr.replace(/-/g, '')}-05`,
+          title: 'Late Night Security Patrol',
+          companyId: 'c-1',
+          site: 'Ahmedabad Plant',
+          siteId: 's-01',
+          route: 'Critical Assets & Server Room Route',
+          guard: 'John Smith',
+          guardId: 'G-1001',
+          guardEmail: 'john@priority-one.io',
+          date: todayStr,
+          startTime: '10:00 PM',
+          scheduledStartTime: '10:00 PM',
+          scheduledEndTime: '11:00 PM',
+          startBufferMinutes: 15,
+          status: 'Scheduled',
+          checkpoints: 5,
+          scanned: 0,
+          missed: 0,
+          incidents: 0,
+          lastCheckpoint: 'Pending Start',
+        },
       ];
       await AsyncStorage.setItem(`${DB_PREFIX}patrols`, JSON.stringify(patrolsList));
 
       // Seed initial notifications
       const notificationsList = [
         {
-          id: 'notif-g1',
+          id: 'notif-admin-01',
           userId: 'G-1001',
-          title: 'Welcome to PriorityOne',
-          message: 'Welcome to your guard portal. Stay safe on duty.',
+          type: 'Leave',
+          title: 'Leave Application Approved',
+          message: 'Your Leave Application (Annual Leave) has been approved by HR Manager.',
           read: false,
-          createdAt: new Date().toISOString()
+          priority: 'High',
+          createdAt: new Date(Date.now() - 30 * 60 * 1000).toISOString()
         },
         {
-          id: 'notif-g2',
+          id: 'notif-admin-02',
           userId: 'G-1001',
-          title: 'Shift Scheduled',
-          message: 'You have been assigned to the Morning Shift at Ahmedabad Plant today.',
+          type: 'Company',
+          title: 'Global HR Announcement',
+          message: 'New company safety guidelines and equipment protocols issued by Admin.',
           read: false,
-          createdAt: new Date().toISOString()
+          priority: 'High',
+          createdAt: new Date(Date.now() - 2 * 3600 * 1000).toISOString()
+        },
+        {
+          id: 'notif-admin-03',
+          userId: 'G-1001',
+          type: 'Attendance',
+          title: 'Supervisor Shift Roster Update',
+          message: 'Supervisor Jane Smith assigned you to Morning Shift at Ahmedabad Plant.',
+          read: true,
+          priority: 'Medium',
+          createdAt: new Date(Date.now() - 5 * 3600 * 1000).toISOString()
+        },
+        {
+          id: 'notif-admin-04',
+          userId: 'G-1001',
+          type: 'Holiday',
+          title: 'Official Holiday Roster Declaration',
+          message: 'HR Announcement: Operations will run on holiday roster for Independence Day.',
+          read: true,
+          priority: 'Low',
+          createdAt: new Date(Date.now() - 24 * 3600 * 1000).toISOString()
+        },
+        {
+          id: 'notif-admin-05',
+          userId: 'G-1001',
+          type: 'System',
+          title: 'Supervisor Security Directive',
+          message: 'Supervisor Jane Smith: Ensure all perimeter gates are double-checked during evening rounds.',
+          read: true,
+          priority: 'High',
+          createdAt: new Date(Date.now() - 48 * 3600 * 1000).toISOString()
         }
       ];
       await AsyncStorage.setItem(`${DB_PREFIX}notifications`, JSON.stringify(notificationsList));
@@ -411,7 +679,26 @@ export const initializeDB = async (forceReset = false) => {
           read: false,
         }
       ];
-      await AsyncStorage.setItem(`${DB_PREFIX}messages`, JSON.stringify(messagesList));
+      // Seed initial users list with default password
+      const usersList: DBUser[] = [
+        {
+          id: 'G-1001',
+          name: 'John Smith',
+          email: 'john@priority-one.io',
+          role: 'guard',
+          companyId: 'c-1',
+          password: 'demo',
+        },
+        {
+          id: 'emp-102',
+          name: 'Jane Smith',
+          email: 'jane@priority-one.io',
+          role: 'supervisor',
+          companyId: 'c-1',
+          password: 'demo',
+        }
+      ];
+      await AsyncStorage.setItem(`${DB_PREFIX}users`, JSON.stringify(usersList));
 
       await AsyncStorage.setItem(`${DB_PREFIX}initialized`, 'true');
     }
@@ -451,6 +738,7 @@ export interface DBAsset {
   assignedGuardId?: string;
   assignedGuardEmail?: string;
   assignedDate?: string;
+  assignedBy?: string;
   condition: 'Excellent' | 'Good' | 'Fair' | 'Requires Inspection' | string;
   quantity?: number;
   status: 'Assigned' | 'Pending Verification' | 'Returned' | 'Available' | string;
@@ -471,6 +759,7 @@ const DEFAULT_ASSETS: DBAsset[] = [
     assignedGuardId: 'guard-1',
     assignedGuardEmail: 'khushirani@ranucle.com',
     assignedDate: 'Aug 01, 2026',
+    assignedBy: 'Jane Smith (Supervisor)',
     condition: 'Excellent',
     quantity: 1,
     status: 'Assigned',
@@ -511,6 +800,60 @@ const DEFAULT_ASSETS: DBAsset[] = [
     status: 'Assigned',
     companyId: 'company-001',
     notes: 'Official short-sleeve & long-sleeve uniform shirts with duty badges.',
+  },
+  {
+    id: 'ast-104',
+    assetCode: 'AST-1004',
+    name: 'Hytera Body Worn Camera VR-20',
+    type: 'Electronics',
+    serialNumber: 'SN-HYT-30219',
+    site: 'Ahmedabad Plant (Ranucle Zundal)',
+    siteId: 'site-001',
+    assignedTo: 'John Smith',
+    assignedGuardId: 'G-1001',
+    assignedGuardEmail: 'john@priority-one.io',
+    assignedDate: 'Aug 10, 2026',
+    condition: 'Excellent',
+    quantity: 1,
+    status: 'Assigned',
+    companyId: 'company-001',
+    notes: 'Full HD body camera unit with infrared night vision.',
+  },
+  {
+    id: 'ast-105',
+    assetCode: 'AST-1005',
+    name: 'Heavy Duty Tactical Patrol Baton',
+    type: 'Security Gear',
+    serialNumber: 'SN-BAT-55421',
+    site: 'Ahmedabad Plant (Ranucle Zundal)',
+    siteId: 'site-001',
+    assignedTo: 'John Smith',
+    assignedGuardId: 'G-1001',
+    assignedGuardEmail: 'john@priority-one.io',
+    assignedDate: 'Aug 12, 2026',
+    condition: 'Good',
+    quantity: 1,
+    status: 'Assigned',
+    companyId: 'company-001',
+    notes: 'Expandable steel security patrol baton.',
+  },
+  {
+    id: 'ast-106',
+    assetCode: 'AST-1006',
+    name: 'Pro-Duty Noise Cancelling Radio Headset',
+    type: 'Communication',
+    serialNumber: 'SN-HD-77218',
+    site: 'Ahmedabad Plant (Ranucle Zundal)',
+    siteId: 'site-001',
+    assignedTo: 'John Smith',
+    assignedGuardId: 'G-1001',
+    assignedGuardEmail: 'john@priority-one.io',
+    assignedDate: 'Aug 15, 2026',
+    condition: 'Excellent',
+    quantity: 1,
+    status: 'Assigned',
+    companyId: 'company-001',
+    notes: 'Noise-cancelling tactical headset with push-to-talk button.',
   },
 ];
 
@@ -576,6 +919,160 @@ const DEFAULT_INCIDENTS: DBIncident[] = [
   }
 ];
 
+const todayDateStr = new Date().toISOString().split('T')[0];
+
+export const DEFAULT_TASKS: DBTask[] = [
+  {
+    id: 'tsk-101',
+    taskReference: 'TSK-2026-101',
+    title: 'Perimeter Lighting & CCTV Angle Inspection',
+    site: 'Ahmedabad Plant (Ranucle Zundal)',
+    siteId: 's-01',
+    priority: 'High',
+    instructions: 'Inspect perimeter fence high-mast LED lights and verify cameras 12 to 18 are clean and functional. Log any outages in completion notes and photograph any defective lamps.',
+    dueDate: todayDateStr,
+    dueTime: '06:00 PM',
+    status: 'In Progress',
+    progress: 50,
+    assignedGuardIds: ['G-1001', 'guard-1'],
+    assignedGuards: [
+      { id: 'G-1001', name: 'John Smith', role: 'Security Officer' }
+    ],
+    requiresSignOff: true,
+    supervisorName: 'Jane Smith',
+    acknowledgedAt: `${todayDateStr} 08:30 AM`,
+    startedAt: `${todayDateStr} 09:00 AM`,
+    createdAt: `${todayDateStr} 08:00 AM`,
+    companyId: 'c-1',
+  },
+  {
+    id: 'tsk-102',
+    taskReference: 'TSK-2026-102',
+    title: 'Server Room & Fire Suppression Joint Audit',
+    site: 'Ahmedabad Plant (Ranucle Zundal)',
+    siteId: 's-01',
+    priority: 'Critical',
+    instructions: 'Joint verification of FM-200 fire suppression cylinders, emergency exit access bar, and temperature readouts in Server Room A & B.',
+    dueDate: todayDateStr,
+    dueTime: '07:30 PM',
+    status: 'Pending',
+    progress: 0,
+    assignedGuardIds: ['G-1001', 'emp-103', 'guard-1'],
+    assignedGuards: [
+      { id: 'G-1001', name: 'John Smith', role: 'Security Officer' },
+      { id: 'emp-103', name: 'Mike Miller', role: 'Security Officer' },
+    ],
+    requiresSignOff: true,
+    supervisorName: 'Jane Smith',
+    createdAt: `${todayDateStr} 09:30 AM`,
+    companyId: 'c-1',
+  },
+  {
+    id: 'tsk-103',
+    taskReference: 'TSK-2026-103',
+    title: 'Main Gate Barrier & Visitor RFID Reader Check',
+    site: 'Ahmedabad Plant (Ranucle Zundal)',
+    siteId: 's-01',
+    priority: 'Medium',
+    instructions: 'Test vehicle boom barrier hydraulic response and calibrate RFID badge scanner at Gate 1.',
+    dueDate: todayDateStr,
+    dueTime: '04:00 PM',
+    status: 'Under Review',
+    progress: 100,
+    assignedGuardIds: ['G-1001', 'guard-1'],
+    assignedGuards: [
+      { id: 'G-1001', name: 'John Smith', role: 'Security Officer' }
+    ],
+    requiresSignOff: true,
+    supervisorName: 'Jane Smith',
+    supervisorFeedback: 'Boom barrier timing verified. Awaiting evening shift supervisor sign-off.',
+    completionNotes: 'Completed test with 10 RFID test cards. All passed response time under 1.2s.',
+    acknowledgedAt: `${todayDateStr} 07:00 AM`,
+    startedAt: `${todayDateStr} 07:15 AM`,
+    submittedAt: `${todayDateStr} 09:45 AM`,
+    createdAt: `${todayDateStr} 06:30 AM`,
+    companyId: 'c-1',
+  },
+  {
+    id: 'tsk-104',
+    taskReference: 'TSK-2026-104',
+    title: 'First Aid Kit & Emergency Evacuation Signage Check',
+    site: 'Ahmedabad Plant (Ranucle Zundal)',
+    siteId: 's-01',
+    priority: 'Low',
+    instructions: 'Restock first aid supplies in Security Booth 1 & 2. Verify all exit signs illuminate on test switch.',
+    dueDate: todayDateStr,
+    dueTime: '02:00 PM',
+    status: 'Completed',
+    progress: 100,
+    assignedGuardIds: ['G-1001', 'guard-1'],
+    assignedGuards: [
+      { id: 'G-1001', name: 'John Smith', role: 'Security Officer' }
+    ],
+    requiresSignOff: false,
+    completionNotes: 'Replaced sterile gauze pads and antiseptic swabs in Booth 1 kit.',
+    acknowledgedAt: `${todayDateStr} 06:00 AM`,
+    startedAt: `${todayDateStr} 06:30 AM`,
+    completedAt: `${todayDateStr} 08:15 AM`,
+    createdAt: `${todayDateStr} 05:45 AM`,
+    companyId: 'c-1',
+  },
+];
+
+export const DEFAULT_DISPATCHES: DBDispatch[] = [
+  {
+    id: 'dsp-101',
+    dispatchReference: 'DSP-2026-042',
+    site: 'Ahmedabad Plant - Warehouse Sector 3',
+    siteId: 's-01',
+    reason: 'Alarm Trigger / Perimeter Sensor Trip',
+    priority: 'High',
+    reportingTime: '02:15 PM',
+    expectedDuration: '45 mins',
+    instructions: 'Investigate motion detector trip at Bay 4 North. Check perimeter fence line for any signs of tampering. Contact site security lead Vikram Patel upon arrival.',
+    contact: {
+      name: 'Vikram Patel',
+      phone: '+91 98765 43210',
+      role: 'Facility Security Lead',
+    },
+    assignedGuardId: 'G-1001',
+    assignedGuardName: 'John Smith',
+    assignedGuardEmail: 'john@priority-one.io',
+    status: 'Assigned',
+    assignedAt: `${todayDateStr} 01:45 PM`,
+    createdAt: `${todayDateStr} 01:45 PM`,
+    companyId: 'c-1',
+  },
+  {
+    id: 'dsp-102',
+    dispatchReference: 'DSP-2026-039',
+    site: 'Ahmedabad Plant - Executive Parking Level 2',
+    siteId: 's-01',
+    reason: 'Vehicle Breakdown & Access Lane Obstruction',
+    priority: 'Medium',
+    reportingTime: '11:00 AM',
+    expectedDuration: '30 mins',
+    instructions: 'Stalled client visitor vehicle in lane 2. Assist with traffic redirection and place warning cones until recovery vehicle arrives.',
+    contact: {
+      name: 'Rajesh Kumar',
+      phone: '+91 98123 45678',
+      role: 'Parking Coordinator',
+    },
+    assignedGuardId: 'G-1001',
+    assignedGuardName: 'John Smith',
+    assignedGuardEmail: 'john@priority-one.io',
+    status: 'Completed',
+    assignedAt: `${todayDateStr} 10:45 AM`,
+    acknowledgedAt: `${todayDateStr} 10:50 AM`,
+    enRouteAt: `${todayDateStr} 10:55 AM`,
+    arrivedAt: `${todayDateStr} 11:02 AM`,
+    completedAt: `${todayDateStr} 11:35 AM`,
+    completionNotes: 'Vehicle towed safely to visitor lot bay 12. Lane 2 cleared and traffic flowing normally.',
+    createdAt: `${todayDateStr} 10:45 AM`,
+    companyId: 'c-1',
+  },
+];
+
 // CRUD Generic helpers
 export const getTable = async <T>(table: string): Promise<T[]> => {
   try {
@@ -592,6 +1089,22 @@ export const getTable = async <T>(table: string): Promise<T[]> => {
       if (!data || data.length === 0) {
         data = DEFAULT_INCIDENTS as unknown as T[];
         await AsyncStorage.setItem(`${DB_PREFIX}incidents`, JSON.stringify(DEFAULT_INCIDENTS));
+      }
+      return data;
+    }
+
+    if (table === 'tasks') {
+      if (!data || data.length === 0) {
+        data = DEFAULT_TASKS as unknown as T[];
+        await AsyncStorage.setItem(`${DB_PREFIX}tasks`, JSON.stringify(DEFAULT_TASKS));
+      }
+      return data;
+    }
+
+    if (table === 'dispatches') {
+      if (!data || data.length === 0) {
+        data = DEFAULT_DISPATCHES as unknown as T[];
+        await AsyncStorage.setItem(`${DB_PREFIX}dispatches`, JSON.stringify(DEFAULT_DISPATCHES));
       }
       return data;
     }
@@ -649,4 +1162,28 @@ export const updateRow = async <T extends { id: string }>(table: string, id: str
   current[index] = updated;
   await saveTable(table, current);
   return updated;
+};
+
+export const deleteRow = async <T extends { id: string }>(
+  table: string,
+  id: string
+): Promise<boolean> => {
+  LoggerService.log(
+    `[DB] deleteRow: deleting row id ${id} from table ${table}`
+  );
+
+  const current = await getTable<T>(table);
+  const index = current.findIndex(item => item.id === id);
+
+  if (index === -1) {
+    LoggerService.log(
+      `[DB] deleteRow failed: row id ${id} not found in ${table} table`,
+      'warn'
+    );
+    return false;
+  }
+
+  current.splice(index, 1);
+  await saveTable(table, current);
+  return true;
 };

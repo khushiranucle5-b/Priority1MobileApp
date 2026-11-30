@@ -14,17 +14,19 @@ const instructions = [
 ];
 
 export const DutyInstructionsCard: React.FC = () => {
-  const { spacing, colors } = useTheme();
+  const { borderRadius, colors } = useTheme();
 
   return (
-    <Card variant="elevated" style={styles.card}>
-      <Heading level="h4" style={styles.title}>Duty Instructions</Heading>
+    <Card variant="outlined" style={[styles.card, { backgroundColor: colors.surface, borderRadius: borderRadius.lg, borderColor: colors.border }]}>
+      <Heading level="h3" color="primary" style={styles.title}>DUTY INSTRUCTIONS</Heading>
       
-      <View style={[styles.list, { marginTop: spacing.sm }]}>
+      <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+      <View style={styles.list}>
         {instructions.map((instruction, index) => (
           <View key={index} style={styles.listItem}>
-            <AppText color="primary" style={styles.bullet}>•</AppText>
-            <AppText size="sm" color="secondary" style={styles.text}>{instruction}</AppText>
+            <AppText style={[styles.bullet, { color: colors.primary[600] }]}>•</AppText>
+            <AppText style={[styles.text, { color: colors.text }]}>{instruction}</AppText>
           </View>
         ))}
       </View>
@@ -35,25 +37,40 @@ export const DutyInstructionsCard: React.FC = () => {
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,
-    marginVertical: 8,
+    marginVertical: 10,
+    padding: 20,
+    borderWidth: 1.5,
+    elevation: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
   },
   title: {
-    marginBottom: 4,
+    fontSize: 19,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  divider: {
+    height: 1.5,
+    marginVertical: 14,
   },
   list: {
-    gap: 8,
+    gap: 12,
   },
   listItem: {
     flexDirection: 'row',
     alignItems: 'flex-start',
   },
   bullet: {
-    marginRight: 8,
-    marginTop: -2,
-    fontSize: 16,
+    marginRight: 10,
+    fontSize: 22,
+    lineHeight: 24,
   },
   text: {
     flex: 1,
-    lineHeight: 20,
+    fontSize: 16.5,
+    fontWeight: '500',
+    lineHeight: 24,
   }
 });
