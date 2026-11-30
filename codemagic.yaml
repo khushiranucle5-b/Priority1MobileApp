@@ -18,13 +18,38 @@ workflows:
       - name: Install iOS dependencies
         script: |
           cd ios
-          pod install
+
+          echo "Checking Podfile..."
+          ls -la
+
+          if [ ! -f Podfile ]; then
+            echo "ERROR: Podfile not found"
+            exit 1
+          fi
+
+          pod install --verbose
+
+          echo "Checking generated workspace..."
+          find . -name "*.xcworkspace" -print
+
           cd ..
 
-      - name: Show iOS project files
+      - name: Verify iOS project
         script: |
-          echo "Searching iOS project files..."
-          find ios -maxdepth 4 \( -name "*.xcworkspace" -o -name "*.xcodeproj" -o -name "Podfile" \) -print
+          echo "Available Xcode projects:"
+          find ios -name "*.xcodeproj" -print
+
+          echo "Available Xcode workspaces:"
+          find ios -name "*.xcworkspace" -print
+
+          WORKSPACE=$(find ios -type d -name "*.xcworkspace" -print -quit)
+
+          if [ -z "$WORKSPACE" ]; then
+            echo "ERROR: Xcode workspace was not generated."
+            exit 1
+          fi
+
+          echo "Workspace found: $WORKSPACE"
 
       - name: Build iOS application
         script: |
@@ -32,11 +57,8 @@ workflows:
 
           if [ -z "$WORKSPACE" ]; then
             echo "ERROR: Xcode workspace not found"
-            find ios -name "*.xcodeproj" -print
             exit 1
           fi
-
-          echo "Workspace: $WORKSPACE"
 
           xcodebuild \
             -workspace "$WORKSPACE" \
