@@ -1,27 +1,51 @@
 
+workflows:
+  ios-unsigned:
+    name: Priority1 Mobile App - iOS Build
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+
+    environment:
+      node: 22
+      xcode: latest
+      cocoapods: default
+
+    scripts:
+      - name: Install Node dependencies
+        script: |
+          npm ci
+
+      - name: Install iOS dependencies
+        script: |
+          cd ios
+          pod install
+          cd ..
+
+      - name: Show iOS project files
+        script: |
+          echo "Searching iOS project files..."
+          find ios -maxdepth 4 \( -name "*.xcworkspace" -o -name "*.xcodeproj" -o -name "Podfile" \) -print
+
       - name: Build iOS application
         script: |
-          echo "Searching for Xcode workspace..."
-
           WORKSPACE=$(find ios -type d -name "*.xcworkspace" -print -quit)
 
           if [ -z "$WORKSPACE" ]; then
-            echo "Workspace not found. Searching for Xcode projects..."
+            echo "ERROR: Xcode workspace not found"
             find ios -name "*.xcodeproj" -print
             exit 1
           fi
 
-          echo "Workspace found: $WORKSPACE"
-
-          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
-
-          echo "Using scheme: $SCHEME"
+          echo "Workspace: $WORKSPACE"
 
           xcodebuild \
             -workspace "$WORKSPACE" \
-            -scheme "$SCHEME" \
+            -scheme MyFirstApp \
             -configuration Debug \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build/ios \
             CODE_SIGNING_ALLOWED=NO \
             build
+
+    artifacts:
+      - build/ios/Build/Products/Debug-iphoneos/*.app
