@@ -13,55 +13,37 @@ workflows:
     scripts:
       - name: Install Node dependencies
         script: |
+          set -e
           npm ci
 
       - name: Install iOS dependencies
         script: |
+          set -e
           cd ios
 
-          echo "Checking Podfile..."
-          ls -la
-
-          if [ ! -f Podfile ]; then
-            echo "ERROR: Podfile not found"
-            exit 1
-          fi
-
+          echo "Installing CocoaPods..."
           pod install --verbose
 
           echo "Checking generated workspace..."
           find . -name "*.xcworkspace" -print
 
-          cd ..
-
-      - name: Verify iOS project
-        script: |
-          echo "Available Xcode projects:"
-          find ios -name "*.xcodeproj" -print
-
-          echo "Available Xcode workspaces:"
-          find ios -name "*.xcworkspace" -print
-
-          WORKSPACE=$(find ios -type d -name "*.xcworkspace" -print -quit)
-
-          if [ -z "$WORKSPACE" ]; then
-            echo "ERROR: Xcode workspace was not generated."
+          if [ ! -d "MyFirstApp.xcworkspace" ]; then
+            echo "ERROR: MyFirstApp.xcworkspace was not generated"
             exit 1
           fi
 
-          echo "Workspace found: $WORKSPACE"
+          cd ..
 
       - name: Build iOS application
         script: |
-          WORKSPACE=$(find ios -type d -name "*.xcworkspace" -print -quit)
+          set -e
 
-          if [ -z "$WORKSPACE" ]; then
-            echo "ERROR: Xcode workspace not found"
-            exit 1
-          fi
+          WORKSPACE="ios/MyFirstApp.xcworkspace"
+
+          echo "Using workspace: $WORKSPACE"
 
           xcodebuild \
-            -workspace "$WORKSPACE" \
+            -workspace "$WORKSZPACE" \
             -scheme MyFirstApp \
             -configuration Debug \
             -destination 'generic/platform=iOS' \
