@@ -35,6 +35,37 @@ workflows:
             CODE_SIGNING_ALLOWED=NO \
             build
 
+      - name: Verify Release app bundle
+        script: |
+          set -e
+          APP_PATH="build/ios/Build/Products/Release-iphoneos/MyFirstApp.app"
+
+          if [ ! -s "$APP_PATH/main.jsbundle" ]; then
+            echo "ERROR: main.jsbundle is missing or empty in $APP_PATH"
+            exit 1
+          fi
+
+          SCENE_DELEGATE_CLASS=$(/usr/libexec/PlistBuddy -c "Print :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneDelegateClassName" "$APP_PATH/Info.plist")
+          MULTI_SCENES=$(/usr/libexec/PlistBuddy -c "Print :UIApplicationSceneManifest:UIApplicationSupportsMultipleScenes" "$APP_PATH/Info.plist")
+          echo "Verified SceneDelegate class in Info.plist: $SCENE_DELEGATE_CLASS (MultipleScenes=$MULTI_SCENES)"
+
+          if [ "$SCENE_DELEGATE_CLASS" != "MyFirstApp.SceneDelegate" ] || [ "$MULTI_SCENES" != "false" ]; then
+            echo "ERROR: Unexpected UIApplicationSceneManifest values in Info.plist"
+            exit 1
+          fi
+
+          if ! strings "$APP_PATH/MyFirstApp" | grep -q "SceneDelegate"; then
+            echo "ERROR: SceneDelegate class metadata not found in compiled MyFirstApp binary"
+            exit 1
+          fi
+
+          for fw in hermesvm.framework React.framework ReactNativeDependencies.framework; do
+            if [ ! -d "$APP_PATH/Frameworks/$fw" ]; then
+              echo "ERROR: Missing required framework $fw in $APP_PATH/Frameworks"
+              exit 1
+            fi
+          done
+
       - name: Package IPA
         script: |
           set -e
@@ -42,6 +73,7 @@ workflows:
           cp -R build/ios/Build/Products/Release-iphoneos/MyFirstApp.app build/ios/ipa/Payload/
           cd build/ios/ipa
           zip -qry PriorityOne.ipa Payload
+          unzip -l PriorityOne.ipa | grep -q "Payload/MyFirstApp.app/main.jsbundle"
 
     artifacts:
       - build/ios/ipa/*.ipa
