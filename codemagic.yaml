@@ -26,7 +26,6 @@ workflows:
       - name: Build unsigned iOS app
         script: |
           set -e
-
           xcodebuild \
             -workspace ios/MyFirstApp.xcworkspace \
             -scheme MyFirstApp \
@@ -39,12 +38,8 @@ workflows:
       - name: Package IPA
         script: |
           set -e
-
           mkdir -p build/ios/ipa/Payload
-
-          cp -R build/ios/Build/Products/Release-iphoneos/MyFirstApp.app \
-            build/ios/ipa/Payload/
-
+          cp -R build/ios/Build/Products/Release-iphoneos/MyFirstApp.app build/ios/ipa/Payload/
           cd build/ios/ipa
           zip -qry PriorityOne.ipa Payload
 
