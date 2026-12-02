@@ -59,6 +59,14 @@ workflows:
             exit 1
           fi
 
+          if [ ! -s "$APP_PATH/Assets.car" ]; then
+            echo "ERROR: Compiled asset catalog Assets.car is missing in $APP_PATH"
+            exit 1
+          fi
+
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundlePrimaryIcon" "$APP_PATH/Info.plist" >/dev/null
+          echo "Verified CFBundleIcons primary AppIcon entry in Info.plist"
+
           for fw in hermesvm.framework React.framework ReactNativeDependencies.framework; do
             if [ ! -d "$APP_PATH/Frameworks/$fw" ]; then
               echo "ERROR: Missing required framework $fw in $APP_PATH/Frameworks"
